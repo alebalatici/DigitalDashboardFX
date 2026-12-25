@@ -48,7 +48,8 @@ public class GeneralVehicleInformationForm {
 
         carInformation.add(initializer.createStatItem("YEAR", String.valueOf(vehicle.getReleaseYear()), "stat-label", "stat-value"), 0, 0);
         carInformation.add(initializer.createStatItem("TOTAL KM", vehicle.getTotalKilometres() + " km", "stat-label", "stat-value"), 1, 0);
-        carInformation.add(initializer.createStatItem("BATTERY CAPACITY", vehicle.getFuelCapacity() + " kWh", "stat-label", "stat-value"), 2, 0);
+        boolean isElectric = vehicle.getEngineType() == Vehicle.EngineType.ELECTRIC;
+        carInformation.add(initializer.createStatItem(isElectric ? "BATTERY CAPACITY" : "FUEL CAPACITY", vehicle.getFuelCapacity() + (isElectric ? " kWh" : " L"), "stat-label", "stat-value"), 2, 0);
         return carInformation;
     }
 

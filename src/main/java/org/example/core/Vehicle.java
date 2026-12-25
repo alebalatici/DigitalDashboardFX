@@ -1,6 +1,7 @@
 package org.example.core;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 public class Vehicle {
@@ -14,9 +15,9 @@ public class Vehicle {
     private final EngineType engineType;
 
     private double fuelCapacity;
-    private double currentFuel;
     private double baseConsumption; //base consumption for 100 km
 
+    private double currentFuel;
     private double currentSpeed;
     private double currentRpm;
     private double engineTemperature;
@@ -31,8 +32,8 @@ public class Vehicle {
             @JsonProperty("releaseYear") int releaseYear,
             @JsonProperty("totalKilometres") int totalKilometres,
             @JsonProperty("engineType") EngineType engineType,
-            @JsonProperty("fuelCapacity") double fuelCapacity,
-            @JsonProperty("currentFuel") double currentFuel) {
+            @JsonProperty("fuelCapacity") double fuelCapacity)
+            {
         this.id = id;
         this.brand = brand;
         this.model = model;
@@ -40,7 +41,10 @@ public class Vehicle {
         this.totalKilometres = totalKilometres;
         this.engineType = engineType;
         this.fuelCapacity = fuelCapacity;
-        this.currentFuel = currentFuel;
+
+        this.currentFuel = fuelCapacity;
+        this.baseConsumption = getDefaultBaseConsumption(engineType);
+
         this.currentSpeed = 0.0;
         if (engineType == EngineType.ELECTRIC) {
             this.currentRpm = 0.0;
@@ -63,6 +67,23 @@ public class Vehicle {
         this.currentSpeed = ot.currentSpeed;
         this.currentRpm = ot.currentRpm;
         this.engineTemperature = ot.engineTemperature;
+        this.baseConsumption = ot.baseConsumption;
+        this.batteryHealth = ot.batteryHealth;
+    }
+
+    /**
+     * Estimated consumption for 100 km (kWh for electric vehicles, litres otherwise), used when the data doesn't specify one
+     */
+    private static double getDefaultBaseConsumption(EngineType engineType) {
+        if (engineType == EngineType.ELECTRIC) {
+            return 18.0;
+        }
+
+        else if (engineType == EngineType.ICE_DIESEL) {
+            return 6.0;
+        }
+
+        return 7.0;
     }
 
     public int getId() {
@@ -158,10 +179,12 @@ public class Vehicle {
     }
 
 
+    @JsonIgnore
     public String getStringSearching() {
         return brand + " " + model + " " + releaseYear;
     }
 
+    @JsonIgnore
     public String getStringEngineType() {
         if (engineType == EngineType.ELECTRIC) {
             return "ELECTRIC";
@@ -176,5 +199,24 @@ public class Vehicle {
         }
 
         else return "UNKNOWN";
+    }
+
+    @JsonIgnore
+    public double getEffectiveBaseConsumption() {
+        double factor = 1.0;
+        return factor * baseConsumption;
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (o == null || getClass() != o.getClass()) return false;
+        Vehicle vehicle = (Vehicle) o;
+        return id == vehicle.id;
+    }
+
+    @Override
+    public int hashCode() {
+        return Integer.hashCode(id);
     }
 }

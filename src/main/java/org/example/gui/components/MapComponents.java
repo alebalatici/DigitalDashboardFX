@@ -146,6 +146,16 @@ public class MapComponents {
         return pinView;
     }
 
+    public void clearSourcePin() {
+        mapGroup.getChildren().remove(sourcePin);
+        sourcePin = null;
+    }
+
+    public void clearDestinationPin() {
+        mapGroup.getChildren().remove(destinationPin);
+        destinationPin = null;
+    }
+
     public void setSourcePin(double x, double y, City city, String pinPath, double widthAndHeight) {
         if (sourcePin != null) {
             mapGroup.getChildren().remove(sourcePin);

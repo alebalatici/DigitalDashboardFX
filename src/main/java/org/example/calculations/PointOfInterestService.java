@@ -26,6 +26,7 @@ public class PointOfInterestService {
             CityValidator val = new CityValidator();
             val.validate(city);
             repo.addPointOfInterest(city);
+            graph = null;
         }
 
         catch (Exception e) {
@@ -39,6 +40,7 @@ public class PointOfInterestService {
             GasStationValidator val = new GasStationValidator();
             val.validate(gasStation);
             repo.addPointOfInterest(gasStation);
+            graph = null;
         }
 
         catch (Exception e) {
@@ -52,6 +54,7 @@ public class PointOfInterestService {
             HotelValidator val = new HotelValidator();
             val.validate(hotel);
             repo.addPointOfInterest(hotel);
+            graph = null;
         }
 
         catch (Exception e) {
@@ -65,6 +68,7 @@ public class PointOfInterestService {
             RestaurantValidator val = new RestaurantValidator();
             val.validate(restaurant);
             repo.addPointOfInterest(restaurant);
+            graph = null;
         }
 
         catch (Exception e) {
@@ -173,16 +177,12 @@ public class PointOfInterestService {
                         }
                     }
 
-                    else if (p1IsCity && distance > 10.0 && !p2IsCity) {
-                        insertSingleVirtualPoint(pointOfInterest1, pointOfInterest2, 10.0);
+                    else if (p1IsCity) {
+                        insertSingleVirtualPoint(pointOfInterest1, pointOfInterest2, Math.min(10.0, distance / 2));
                     }
 
-                    else if (p2IsCity && distance > 10.0 && !p1IsCity) {
-                        insertSingleVirtualPoint(pointOfInterest2, pointOfInterest1, 10.0);
-                    }
-
-                    else if (p1IsCity && p2IsCity && distance > 10.0) {
-                        insertSingleVirtualPoint(pointOfInterest1, pointOfInterest2, 10.0);
+                    else if (p2IsCity) {
+                        insertSingleVirtualPoint(pointOfInterest2, pointOfInterest1, Math.min(10.0, distance / 2));
                     }
 
                     else {

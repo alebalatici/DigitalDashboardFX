@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.*;
 public class ObjectsTests {
     @Test
     void testVehicle() {
-        Vehicle vehicle = new Vehicle(1, "brand1", "model1", 2001, 1000, Vehicle.EngineType.ICE_DIESEL, 700, 500);
+        Vehicle vehicle = new Vehicle(1, "brand1", "model1", 2001, 1000, Vehicle.EngineType.ICE_DIESEL, 700);
         assertEquals(1, vehicle.getId());
         assertEquals("brand1", vehicle.getBrand());
         assertEquals("model1", vehicle.getModel());
@@ -15,28 +15,23 @@ public class ObjectsTests {
         assertEquals(1000, vehicle.getTotalKilometres());
         assertEquals(Vehicle.EngineType.ICE_DIESEL, vehicle.getEngineType());
         assertEquals(700, vehicle.getFuelCapacity());
-        assertEquals(500, vehicle.getCurrentFuel());
     }
 
     @Test
     void vehicleValidator() {
         VehicleValidator val = new VehicleValidator();
-        Vehicle vehicle1 = new Vehicle(-1, "brand1", "model1", 2001, 1000, Vehicle.EngineType.ICE_DIESEL, 700, 500);
+        Vehicle vehicle1 = new Vehicle(-1, "brand1", "model1", 2001, 1000, Vehicle.EngineType.ICE_DIESEL, 700);
         assertThrows(ValidationException.class, () -> val.validateVehicle(vehicle1));
-        Vehicle vehicle2 = new Vehicle(1, "", "model1", 2001, 1000, Vehicle.EngineType.ICE_DIESEL, 700, 500);
+        Vehicle vehicle2 = new Vehicle(1, "", "model1", 2001, 1000, Vehicle.EngineType.ICE_DIESEL, 700);
         assertThrows(ValidationException.class, () -> val.validateVehicle(vehicle2));
-        Vehicle vehicle3 = new Vehicle(1, "brand1", "", 2001, 1000, Vehicle.EngineType.ICE_DIESEL, 700, 500);
+        Vehicle vehicle3 = new Vehicle(1, "brand1", "", 2001, 1000, Vehicle.EngineType.ICE_DIESEL, 700);
         assertThrows(ValidationException.class, () -> val.validateVehicle(vehicle3));
-        Vehicle vehicle4 = new Vehicle(1,"brand1", "model1", -2001, 1000, Vehicle.EngineType.ICE_DIESEL, 700, 500);
+        Vehicle vehicle4 = new Vehicle(1,"brand1", "model1", -2001, 1000, Vehicle.EngineType.ICE_DIESEL, 700);
         assertThrows(ValidationException.class, () -> val.validateVehicle(vehicle4));
-        Vehicle vehicle5 = new Vehicle(1, "brand1", "model1", 2001, 200000000, Vehicle.EngineType.ICE_DIESEL, 700, 500);
+        Vehicle vehicle5 = new Vehicle(1, "brand1", "model1", 2001, 200000000, Vehicle.EngineType.ICE_DIESEL, 700);
         assertThrows(ValidationException.class, () -> val.validateVehicle(vehicle5));
-        Vehicle vehicle6 = new Vehicle(1, "brand1", "model1", 2001, 1000, Vehicle.EngineType.ICE_DIESEL, -700, 500);
+        Vehicle vehicle6 = new Vehicle(1, "brand1", "model1", 2001, 1000, Vehicle.EngineType.ICE_DIESEL, -700);
         assertThrows(ValidationException.class, () -> val.validateVehicle(vehicle6));
-        Vehicle vehicle7 = new Vehicle(1, "brand1", "model1", 2001, 1000, Vehicle.EngineType.ICE_DIESEL, 700, -500);
-        assertThrows(ValidationException.class, () -> val.validateVehicle(vehicle7));
-        Vehicle vehicle8 = new Vehicle(1, "brand1", "model1", 2001, 1000, Vehicle.EngineType.ICE_DIESEL, 700, 800);
-        assertThrows(ValidationException.class, () -> val.validateVehicle(vehicle8));
     }
 
     @Test
@@ -147,5 +142,25 @@ public class ObjectsTests {
         assertThrows(ValidationException.class, () -> val.validate(gasStation3));
         GasStation gasStation4 = new GasStation("GasStation", "Country", 50, 40, 20, true, -50.0);
         assertThrows(ValidationException.class, () -> val.validate(gasStation4));
+    }
+
+    @Test
+    void testCopyVehicle() {
+        Vehicle vehicle = new Vehicle(1, "brand1", "model1", 2001, 1000, Vehicle.EngineType.ELECTRIC, 70);
+        vehicle.setBaseConsumption(21);
+        vehicle.setBatteryHealth(80);
+        Vehicle copy = new Vehicle(vehicle);
+        assertEquals(21, copy.getBaseConsumption());
+        assertEquals(80, copy.getBatteryHealth());
+    }
+
+    @Test
+    void testValidatorsRejectNullAndNonFiniteValues() {
+        VehicleValidator val = new VehicleValidator();
+        assertThrows(ValidationException.class, () -> val.validateVehicle(null));
+        assertThrows(ValidationException.class, () -> new CityValidator().validate((City) null));
+        assertThrows(ValidationException.class, () -> val.validateBaseConsumption("NaN"));
+        assertThrows(ValidationException.class, () -> val.validateFuelCapacity("0"));
+        assertThrows(ValidationException.class, () -> new PointOfInterestValidator().validateMaxConectivityDistance("NaN"));
     }
 }

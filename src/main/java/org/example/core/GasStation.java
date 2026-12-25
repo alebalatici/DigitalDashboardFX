@@ -25,6 +25,7 @@ public class GasStation extends RestStation {
         this(name, country, x, y, averageStopDuration, false, 0.0);
     }
 
+    @JsonProperty("hasElectricCharger")
     public boolean hasElectricCharger() {
         return hasElectricCharger;
     }

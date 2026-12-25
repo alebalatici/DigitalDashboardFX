@@ -15,6 +15,9 @@ public class PointOfInterestFileRepository extends PointOfInterestMemoryReposito
     private final String fileName;
     private final ObjectMapper mapper;
 
+    //Points loaded from other files, they must not be written in this repository's file
+    private final List<PointOfInterest> pointsFromOtherFiles = new ArrayList<>();
+
     public PointOfInterestFileRepository(String fileName) {
         super();
         this.fileName = fileName;
@@ -33,6 +36,9 @@ public class PointOfInterestFileRepository extends PointOfInterestMemoryReposito
             List<PointOfInterest> loadedPointsOfInterest = mapper.readValue(file, new TypeReference<>() {});
             for (PointOfInterest pointOfInterest : loadedPointsOfInterest) {
                 super.addPointOfInterest(pointOfInterest);
+                if (!fileName.equals(this.fileName)) {
+                    pointsFromOtherFiles.add(pointOfInterest);
+                }
             }
         }
 
@@ -48,7 +54,9 @@ public class PointOfInterestFileRepository extends PointOfInterestMemoryReposito
                 file.getParentFile().mkdirs();
             }
 
-            mapper.writeValue(file, getAllPointsOfInterest("ALL"));
+            List<PointOfInterest> ownPoints = getAllPointsOfInterest("ALL");
+            ownPoints.removeAll(pointsFromOtherFiles);
+            mapper.writeValue(file, ownPoints);
         }
 
         catch (Exception e) {

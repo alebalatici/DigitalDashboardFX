@@ -11,7 +11,11 @@ public class GasStationValidator extends RestStationValidator {
 
         assert gasStation != null;
         if (gasStation.getChargingPowerKw() < 0) {
-            errors += "ChargingPowerKw cannot be less or equal to 0\n";
+            errors += "ChargingPowerKw cannot be negative\n";
+        }
+
+        if (gasStation.hasElectricCharger() && gasStation.getChargingPowerKw() == 0) {
+            errors += "A gas station with an electric charger must have a charging power greater than 0\n";
         }
 
         if (!errors.isEmpty()) {

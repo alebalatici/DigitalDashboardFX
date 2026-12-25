@@ -47,6 +47,11 @@ public class SettingsView extends BorderPane {
         }
     }
 
+    //Only the summary card is rebuilt, so the form keeps its confirmation message and the unsaved values
+    private void refreshActiveVehicleCard() {
+        dynamicContent.getChildren().set(1, initializeActiveVehicleCard());
+    }
+
     public void initializeSettingsViewComponents() {
         this.getStyleClass().add("root");
 
@@ -56,7 +61,7 @@ public class SettingsView extends BorderPane {
 
         activeVehicle = AppSessionNavigation.getInstance().getActiveVehicle();
         generalVehicleInformation = new GeneralVehicleInformationForm(initializer);
-        customizablePane = new CustomizeVehicleForm(initializer, srvVehicle, this::refreshUI);
+        customizablePane = new CustomizeVehicleForm(initializer, srvVehicle, this::refreshActiveVehicleCard);
         telemetryPane = new TelemetryForm(initializer, srvVehicle);
 
         mainCountainer.getChildren().add(dynamicContent);

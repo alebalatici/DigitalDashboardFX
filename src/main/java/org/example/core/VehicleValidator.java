@@ -5,24 +5,23 @@ public class VehicleValidator {
     public void validateVehicle(Vehicle vehicle) {
         String errors = "";
         if (vehicle == null) {
-            errors += "Vehicle cannot be null\n";
+            throw new ValidationException("Vehicle cannot be null\n");
         }
 
-        assert vehicle != null;
         if (vehicle.getId() < 0) {
             errors += "Vehicle ID cannot be negative\n";
         }
 
-        if (vehicle.getBrand().isEmpty()) {
+        if (vehicle.getBrand() == null || vehicle.getBrand().isEmpty()) {
             errors += "Brand cannot be empty.\n";
         }
 
-        if (vehicle.getModel().isEmpty()) {
+        if (vehicle.getModel() == null || vehicle.getModel().isEmpty()) {
             errors += "Model cannot be empty.\n";
         }
 
         int currentYear = Year.now().getValue();
-        if (vehicle.getReleaseYear() <= 1886 || vehicle.getReleaseYear() > currentYear) {
+        if (vehicle.getReleaseYear() < 1886 || vehicle.getReleaseYear() > currentYear) {
             errors += "Release year must be between 1886 and " +  currentYear + ".\n";
         }
 
@@ -30,11 +29,15 @@ public class VehicleValidator {
             errors += "Total kilometres must be between 0 and 2000000.\n";
         }
 
-        if (vehicle.getFuelCapacity() < 0) {
-            errors += "Fuel capacity cannot be negative.\n";
+        if (!Double.isFinite(vehicle.getFuelCapacity()) || vehicle.getFuelCapacity() <= 0) {
+            errors += "Fuel capacity must be a positive number.\n";
         }
 
-        if (vehicle.getCurrentFuel() < 0) {
+        if (!Double.isFinite(vehicle.getBaseConsumption()) || vehicle.getBaseConsumption() <= 0) {
+            errors += "Base consumption must be a positive number.\n";
+        }
+
+        if (!Double.isFinite(vehicle.getCurrentFuel()) || vehicle.getCurrentFuel() < 0) {
             errors += "Current fuel cannot be negative.\n";
         }
 
@@ -54,7 +57,7 @@ public class VehicleValidator {
 
         try {
             double fuelCapacity = Double.parseDouble(text);
-            if (fuelCapacity < 0) {
+            if (!Double.isFinite(fuelCapacity) || fuelCapacity <= 0) {
                 throw new ValidationException("Fuel capacity must be a positive number.");
             }
         }
@@ -70,8 +73,8 @@ public class VehicleValidator {
 
         try {
             double currentFuel = Double.parseDouble(text);
-            if (currentFuel < 0) {
-                throw new ValidationException("Current fuel must be a positive number.");
+            if (!Double.isFinite(currentFuel) || currentFuel < 0) {
+                throw new ValidationException("Current fuel cannot be negative.");
             }
 
             if (currentFuel > maxCapacity) {
@@ -89,7 +92,7 @@ public class VehicleValidator {
         }
         try {
             double baseConsumption = Double.parseDouble(text);
-            if (baseConsumption <= 0) {
+            if (!Double.isFinite(baseConsumption) || baseConsumption <= 0) {
                 throw new ValidationException("Base consumption must be a positive number.");
             }
         }
@@ -105,7 +108,7 @@ public class VehicleValidator {
 
         try {
             double maxSpeed = Double.parseDouble(text);
-            if (maxSpeed <= 0) {
+            if (!Double.isFinite(maxSpeed) || maxSpeed <= 0) {
                 throw new ValidationException("Max speed must be a positive number");
             }
 
@@ -114,7 +117,7 @@ public class VehicleValidator {
             }
         }
 
-        catch (Exception e) {
+        catch (NumberFormatException e) {
             throw new ValidationException("Max speed must be a valid number");
         }
     }
@@ -126,7 +129,7 @@ public class VehicleValidator {
 
         try {
             double maxTemperature = Double.parseDouble(text);
-            if (maxTemperature <= 0) {
+            if (!Double.isFinite(maxTemperature) || maxTemperature <= 0) {
                 throw new ValidationException("Max temperature must be a positive number");
             }
 
@@ -135,7 +138,7 @@ public class VehicleValidator {
             }
         }
 
-        catch (Exception e) {
+        catch (NumberFormatException e) {
             throw new ValidationException("Max temperature must be a valid number");
         }
     }

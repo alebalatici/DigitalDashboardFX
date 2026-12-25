@@ -31,6 +31,7 @@ public class SimulationView extends Pane {
     private final Runnable onSettingsPressed;
 
     private RouteMapCanvas mapCanvas;
+    private TelemetryPanel telemetryPanel;
 
     private final javafx.animation.PauseTransition longDelay = new javafx.animation.PauseTransition(Duration.seconds(1));
     private final javafx.animation.PauseTransition shortDelay = new javafx.animation.PauseTransition(Duration.seconds(0.05));
@@ -107,6 +108,12 @@ public class SimulationView extends Pane {
         this.getChildren().add(mainPane);
 
         computeRoute();
+
+        this.sceneProperty().addListener((observable, oldScene, newScene) -> {
+            if (newScene == null) {
+                mapCanvas.stopSimulation();
+            }
+        });
     }
 
     private HBox initializeHeader() {
@@ -191,9 +198,10 @@ public class SimulationView extends Pane {
         simulationGrid.getRowConstraints().addAll(row1, row2);
 
         VBox terminalPanel = initializeTerminalPanel();
+
+        telemetryPanel = new TelemetryPanel(activeVehicle, initializer);
         VBox mapPanel = initializeMapPanel();
 
-        TelemetryPanel telemetryPanel = new TelemetryPanel(activeVehicle, initializer);
         VBox telemetryPanelBox = telemetryPanel.initializeTelemetryPanel();
         VBox controlsPanel = initializeControlsPanel();
 
@@ -207,6 +215,12 @@ public class SimulationView extends Pane {
 
     private void computeRoute() {
         if (sourceCity != null && destinationCity != null && startDateTime != null && activeVehicle != null) {
+            if (sourceCity.equals(destinationCity)) {
+                mapCanvas.showWarningMessage("THE ORIGIN AND THE DESTINATION ARE THE SAME CITY", activeVehicle, initializer);
+                setSimulationAvailable(false);
+                return;
+            }
+
             terminalLogService.log("INITIALIZING ROUTE CALCULATION", TerminalLogService.COLOR_DEFAULT);
             terminalLogService.log("ORIGIN: " + sourceCity.getStringSearching().toUpperCase(), TerminalLogService.COLOR_DEFAULT);
             terminalLogService.log("DESTINATION: " + destinationCity.getStringSearching().toUpperCase(), TerminalLogService.COLOR_DEFAULT);
@@ -228,13 +242,18 @@ public class SimulationView extends Pane {
                 terminalLogService.log("ROUTE COMPUTATION FAILED", TerminalLogService.COLOR_ERROR);
                 refreshButton.setVisible(true);
                 refreshButton.setManaged(true);
+                setSimulationAvailable(false);
             } else {
+                refreshButton.setVisible(false);
+                refreshButton.setManaged(false);
+                setSimulationAvailable(true);
                 mapCanvas.setRoute(pathResult);
                 terminalLogService.log("OPTIMAL PATH FOUND", TerminalLogService.COLOR_SUCCESS);
                 shortDelay.play();
                 terminalLogService.log("TOTAL POINTS VISITED: " + pathResult.getPointsOfInterest().size(), TerminalLogService.COLOR_INFO);
-                terminalLogService.log("TOTAL DISTANCE: " + pathResult.getTotalKm(), TerminalLogService.COLOR_INFO);
-                //terminalLogService.log("TOTAL TIME: " + pathResult.);
+                terminalLogService.log(String.format("TOTAL DISTANCE: %.1f KM", pathResult.getTotalKm()), TerminalLogService.COLOR_INFO);
+                long totalMinutes = Math.round(pathResult.getTotalHours() * 60);
+                terminalLogService.log("TOTAL TIME (STOPS INCLUDED): " + totalMinutes / 60 + " H " + totalMinutes % 60 + " MIN", TerminalLogService.COLOR_INFO);
             }
         }
 
@@ -242,6 +261,11 @@ public class SimulationView extends Pane {
             mapCanvas.showWarningMessage("PLEASE SELECT THE JOURNEY PARAMETERS", activeVehicle, initializer);
         }
 
+    }
+
+    private void setSimulationAvailable(boolean available) {
+        simulationButtons.setVisible(available);
+        simulationButtons.setManaged(available);
     }
 
     private VBox initializeMapPanel() {
@@ -253,7 +277,7 @@ public class SimulationView extends Pane {
         Label title = new Label("GEOSPATIAL ROUTE MAP");
         title.getStyleClass().add("card-section-title");
 
-        mapCanvas = new RouteMapCanvas(startStopSimulationButton, restartSimulationButton, terminalLogService);
+        mapCanvas = new RouteMapCanvas(startStopSimulationButton, restartSimulationButton, terminalLogService, telemetryPanel);
         VBox.setVgrow(mapCanvas, Priority.ALWAYS);
 
         refreshButton = new Button("TRY AGAIN");

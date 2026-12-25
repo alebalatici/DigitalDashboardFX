@@ -64,7 +64,7 @@ public class ComplexComponentsTests {
         Graph graph = srvPointOfInterest.getGraph();
         assertNotNull(graph);
         startDateTime = LocalDateTime.of(2026, 9, 4, 8, 0);
-        Vehicle vehicle = new Vehicle(1, "Brand1", "Model1", 2010, 100000, Vehicle.EngineType.ICE_DIESEL, 75, 75);
+        Vehicle vehicle = new Vehicle(1, "Brand1", "Model1", 2010, 100000, Vehicle.EngineType.ICE_DIESEL, 75);
 
         PathResult result1 = Dijkstra.dijkstra(graph.getAdjacencyList(), srvPointOfInterest.findPointOfInterest("Paris", "CITY"), srvPointOfInterest.findPointOfInterest("Budapest", "CITY"), startDateTime, vehicle);
         assertNotNull(result1);

@@ -1,6 +1,7 @@
 package org.example.core;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 public class City extends PointOfInterest {
@@ -28,6 +29,7 @@ public class City extends PointOfInterest {
         return weekendCongestionFactor;
     }
 
+    @JsonIgnore
     public String getStringSearching() {
         return this.getName() + ", " + this.getCountry();
     }
@@ -36,6 +38,4 @@ public class City extends PointOfInterest {
     public String getType() {
         return "CITY";
     }
-
-
 }

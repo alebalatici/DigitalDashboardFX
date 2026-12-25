@@ -1,6 +1,9 @@
 package org.example.algorithms;
 
+import org.example.calculations.Edge;
 import org.example.core.PointOfInterest;
+
+import java.time.LocalDateTime;
 
 public class JourneyState implements Comparable<JourneyState> {
     public final PointOfInterest node;
@@ -10,6 +13,12 @@ public class JourneyState implements Comparable<JourneyState> {
     public final double fuelLiters;
     /*public final boolean hasStopped;*/
     public final double minutesStopped;
+
+    //The way this state was reached, null for the start
+    JourneyState previous;
+    Edge edge;
+    LocalDateTime arrivalTime;
+    double departureFuel;
 
     JourneyState(PointOfInterest node, double cost, double driveHoursSinceRest, double driveHoursToday, double fuelLiters, double minutesStopped) {
         this.node = node;

@@ -21,6 +21,7 @@ public class Restaurant extends RestStation {
         this.rating = rating;
     }
 
+    @JsonProperty("cousineType")
     public String getCuisineType() {
         return cuisineType;
     }

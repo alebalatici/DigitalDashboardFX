@@ -55,9 +55,10 @@ public class AutoCompleteHelper {
                 if (!popup.isShowing()) {
                     popup.show(textField, Side.BOTTOM, 0, 0);
                 }
-                else {
-                    popup.hide();
-                }
+            }
+
+            else {
+                popup.hide();
             }
         });
     }
@@ -95,9 +96,10 @@ public class AutoCompleteHelper {
                 if (!popup.isShowing()) {
                     popup.show(textField, Side.BOTTOM, 0, 0);
                 }
-                else {
-                    popup.hide();
-                }
+            }
+
+            else {
+                popup.hide();
             }
         });
     }

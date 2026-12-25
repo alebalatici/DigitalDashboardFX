@@ -4,11 +4,10 @@ public class PointOfInterestValidator {
     public void validate(PointOfInterest pointOfInterest) {
         String errors = "";
         if (pointOfInterest == null) {
-            errors += "PointOfInterest cannot be null\n";
+            throw new ValidationException("PointOfInterest cannot be null\n");
         }
 
-        assert pointOfInterest != null;
-        if (pointOfInterest.getName().isEmpty()) {
+        if (pointOfInterest.getName() == null || pointOfInterest.getName().isEmpty()) {
             errors += "PointOfInterest name cannot be empty\n";
         }
 
@@ -32,8 +31,8 @@ public class PointOfInterestValidator {
 
         try {
             double maxConectivityDistance = Double.parseDouble(text);
-            if (maxConectivityDistance < 0) {
-                throw new ValidationException("The maximum conectivity distance cannot be negative");
+            if (!Double.isFinite(maxConectivityDistance) || maxConectivityDistance <= 0) {
+                throw new ValidationException("The maximum conectivity distance must be a positive number");
             }
         }
 

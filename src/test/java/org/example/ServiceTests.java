@@ -60,9 +60,9 @@ public class ServiceTests {
         VehicleValidator val = new VehicleValidator();
         VehicleService srv = new VehicleService(repo, val);
         assertEquals(10, srv.getAllVehicles().size());
-        srv.addVehicle(11, "brand", "model", 2001, 1000, Vehicle.EngineType.ICE_DIESEL, 700, 500);
+        srv.addVehicle(11, "brand", "model", 2001, 1000, Vehicle.EngineType.ICE_DIESEL, 700);
         assertEquals(11, srv.getAllVehicles().size());
-        assertThrows(ServiceException.class, () -> srv.addVehicle(11, "brand", "model", 2001, 1000, Vehicle.EngineType.ICE_DIESEL, 700, 500));
+        assertThrows(ServiceException.class, () -> srv.addVehicle(11, "brand", "model", 2001, 1000, Vehicle.EngineType.ICE_DIESEL, 700));
     }
 
     @Test
@@ -207,7 +207,7 @@ public class ServiceTests {
 
     @Test
     void testGetTotalMinutesForCharging() {
-        Vehicle vehicle = new Vehicle(1, "Brand1", "Model1", 2010, 100000, Vehicle.EngineType.ELECTRIC, 100, 20);
+        Vehicle vehicle = new Vehicle(1, "Brand1", "Model1", 2010, 100000, Vehicle.EngineType.ELECTRIC, 100);
         GasStation gasStation = new GasStation("GasStation1", "Country2", 43.4, 45.65, 30, false, 0.0);
         assertThrows(ServiceException.class, ()-> CalculationsService.getTotalMinutesForCharging(vehicle.getCurrentFuel(), gasStation, vehicle));
     }

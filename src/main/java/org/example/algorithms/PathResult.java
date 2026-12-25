@@ -17,13 +17,15 @@ public class PathResult {
     private final double totalKm;
 
     private final Map<PointOfInterest, LocalDateTime> arrivalTimes;
+    private final Map<PointOfInterest, Double> departureFuel;
 
-    public PathResult(List<Edge> path, double totalCost, double totalHours, double totalKm, Map<PointOfInterest, LocalDateTime> arrivalTimes) {
+    public PathResult(List<Edge> path, double totalCost, double totalHours, double totalKm, Map<PointOfInterest, LocalDateTime> arrivalTimes, Map<PointOfInterest, Double> departureFuel) {
         this.path = path;
         this.totalCost = totalCost;
         this.totalHours = totalHours;
         this.totalKm = totalKm;
         this.arrivalTimes = arrivalTimes;
+        this.departureFuel = departureFuel;
     }
 
     public List<Edge> getPath() {
@@ -44,6 +46,13 @@ public class PathResult {
 
     public Map<PointOfInterest, LocalDateTime> getArrivalTimes() {
         return arrivalTimes;
+    }
+
+    /**
+     * The fuel level when leaving each location, after a possible refuel (for the destination: the fuel left on arrival)
+     */
+    public Map<PointOfInterest, Double> getDepartureFuel() {
+        return departureFuel;
     }
 
     public List<PointOfInterest> getPointsOfInterest() {

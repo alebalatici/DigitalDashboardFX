@@ -17,8 +17,6 @@ public class AppSessionNavigation {
 
     private City sourceCity;
     private City destinationCity;
-    private LocalDateTime startDateTime = null;
-
     private LocalDate startDate = null;
     private LocalTime startTime = null;
 
@@ -77,12 +75,10 @@ public class AppSessionNavigation {
     }
 
     public LocalDateTime getStartDateTime() {
-        if (startDate != null && startTime != null) {
-            startDateTime = LocalDateTime.of(startDate, startTime);
-          //  return startDateTime;
+        if (startDate == null || startTime == null) {
+            return null;
         }
-        return startDateTime;
-       // return LocalDateTime.now();
+        return LocalDateTime.of(startDate, startTime);
     }
 
     public void setStartDate(LocalDate startDate) {

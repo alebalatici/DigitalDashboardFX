@@ -212,13 +212,7 @@ public class DashboardView extends BorderPane {
         VBox simulationCard = createCard("SYS-03", "SIMULATION", "Start the simulation");
 
         simulationCard.setOnMouseClicked(event -> {
-            var currentScene = simulationCard.getScene();
-            SimulationView simulationView = new SimulationView(srvVehicle, srvPointOfInterest,
-                    () -> currentScene.setRoot(new DashboardView(srvVehicle, srvPointOfInterest)),
-                    () -> navigateToNavigation(currentScene),
-                    () -> navigateToSettings(currentScene)
-            );
-            currentScene.setRoot(simulationView);
+            navigateToSimulation(simulationCard.getScene());
         });
         return simulationCard;
     }
@@ -228,7 +222,7 @@ public class DashboardView extends BorderPane {
         this.destinationCity = AppSessionNavigation.getInstance().getDestinationCity();
 
         String subtitleText = "";
-        if (sourceCity != null) {
+        if (sourceCity != null && destinationCity != null) {
             subtitleText = sourceCity.getName() + " -> " + destinationCity.getName() + "\nLinear distance: " + (int) Math.ceil(CalculationsService.HavesineDistance(sourceCity, destinationCity)) + " km";
         }
 
@@ -248,9 +242,19 @@ public class DashboardView extends BorderPane {
         NavigationView navigationView = new NavigationView(
                 srvVehicle,
                 srvPointOfInterest,
-                () -> currentScene.setRoot(new DashboardView(srvVehicle, srvPointOfInterest))
+                () -> currentScene.setRoot(new DashboardView(srvVehicle, srvPointOfInterest)),
+                () -> navigateToSimulation(currentScene)
         );
         currentScene.setRoot(navigationView);
+    }
+
+    private void navigateToSimulation(Scene currentScene) {
+        SimulationView simulationView = new SimulationView(srvVehicle, srvPointOfInterest,
+                () -> currentScene.setRoot(new DashboardView(srvVehicle, srvPointOfInterest)),
+                () -> navigateToNavigation(currentScene),
+                () -> navigateToSettings(currentScene)
+        );
+        currentScene.setRoot(simulationView);
     }
 
     private void navigateToSettings(Scene currentScene) {

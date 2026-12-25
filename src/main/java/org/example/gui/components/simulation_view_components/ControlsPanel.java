@@ -58,7 +58,7 @@ public class ControlsPanel {
             }
 
             catch (Exception exception) {
-                initializer.showMessageLabel(verificationLabel, "SAVE FAILED: INVALID DATA", "error-verification");
+                initializer.showMessageLabel(verificationLabel, "SAVE FAILED: " + exception.getMessage().trim(), "error-verification");
             }
         });
 

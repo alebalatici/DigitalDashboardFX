@@ -64,6 +64,19 @@ public class Edge {
         return trafficFactor;
     }
 
+    public double getFuelConsumptionArrivalTime(LocalDateTime arrivalTime, Vehicle vehicle) {
+        if (source instanceof City) {
+            double cityTrafficFactor = CalculationsService.getCityCongestionFactor((City) source, arrivalTime);
+            return getFuelConsumption(vehicle, cityTrafficFactor);
+        }
+
+        if (destination instanceof City) {
+            double cityTrafficFactor = CalculationsService.getCityCongestionFactor((City) destination, arrivalTime);
+            return getFuelConsumption(vehicle, cityTrafficFactor);
+        }
+
+        return getFuelConsumption(vehicle);
+    }
 
     public double getSpeedKmh(double cityTrafficFactor) {
         return CalculationsService.SpeedKmh(source, destination, this.trafficFactor, this.defaultSpeed) / cityTrafficFactor;
@@ -123,6 +136,4 @@ public class Edge {
     public double getFuelConsumption(Vehicle vehicle) {
         return getFuelConsumption(vehicle, 1);
     }
-
-
 }

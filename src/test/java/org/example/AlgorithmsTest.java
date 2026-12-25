@@ -88,7 +88,7 @@ public class AlgorithmsTest {
 
         System.out.println("\n=================== DETALII TRASEU ===================");
         System.out.println("Distanta totala: " + result.getTotalKm() + " km");
-        System.out.println("Timp total: " + String.format("%.1f", result.getTotalHours()) + " minute");
+        System.out.println("Timp total: " + String.format("%.1f", result.getTotalHours()) + " ore");
         System.out.println("Cost total (ponderi): " + result.getTotalCost());
         System.out.println("------------------------------------------------------");
 

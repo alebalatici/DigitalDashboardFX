@@ -6,6 +6,7 @@ import org.example.calculations.ServiceException;
 import org.example.core.*;
 import org.example.session.AppSessionTelemetryPreferences;
 
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.*;
 
@@ -27,7 +28,6 @@ public class Dijkstra {
         if (current instanceof GasStation) {
             double minFuelThreshold = vehicle.getFuelCapacity() * 0.30;
             boolean isElectric = vehicle.getEngineType() == Vehicle.EngineType.ELECTRIC;
-            boolean hasElectricCharger = ((GasStation) current).hasElectricCharger();
 
             if (differenceRest <= 0) {
                 restHours = 0.0;
@@ -35,7 +35,7 @@ public class Dijkstra {
             }
 
             if (currentState.fuelLiters <= minFuelThreshold) {
-                if (!isElectric || hasElectricCharger) {
+                if (canRefuel((GasStation) current, vehicle)) {
                     minutesStopped = ((GasStation) current).getAverageStopDuration();
 
                     if (isElectric) {
@@ -58,6 +58,10 @@ public class Dijkstra {
         }
 
         return new JourneyState(current, currentState.cost, restHours, todayHours, fuel, minutesStopped);
+    }
+
+    private static boolean canRefuel(GasStation gasStation, Vehicle vehicle) {
+        return vehicle.getEngineType() != Vehicle.EngineType.ELECTRIC || (gasStation.hasElectricCharger() && gasStation.getChargingPowerKw() > 0);
     }
 
     public static boolean isValidEdgeTransition(JourneyState currentState, PointOfInterest neighbour, PointOfInterest destination, double driveDurationHours, double fuelNeeded) {
@@ -90,36 +94,49 @@ public class Dijkstra {
         return true;
     }
 
-    public static PathResult reconstructPath(PointOfInterest start,
-                                             PointOfInterest destination,
-                                             Map<PointOfInterest, Edge> parent,
-                                             Map<PointOfInterest, Double> minCosts,
-                                             Map<PointOfInterest, LocalDateTime> arrivalTimes) {
+    private static PathResult reconstructPath(JourneyState destinationState) {
         List<Edge> path = new ArrayList<>();
-        PointOfInterest current = destination;
-
-        double totalMinutes = 0.0;
+        Map<PointOfInterest, LocalDateTime> arrivalTimes = new HashMap<>();
+        Map<PointOfInterest, Double> departureFuel = new HashMap<>();
         double totalKm = 0.0;
 
-        while (!current.equals(start)) {
-            Edge edge = parent.get(current);
-            if (edge == null) {
-                break;
-            }
-
-            path.add(edge);
-
-            totalKm += edge.getDistanceKm();
-            LocalDateTime sourceArrival = arrivalTimes.get(edge.getSource());
-            LocalDateTime destinationArrival = arrivalTimes.get(edge.getDestination());
-            if (sourceArrival != null && destinationArrival != null) {
-                totalMinutes += java.time.Duration.between(sourceArrival, destinationArrival).toMinutes();
-            }
-            current = edge.getSource();
+        JourneyState state = destinationState;
+        while (state.previous != null) {
+            path.add(state.edge);
+            totalKm += state.edge.getDistanceKm();
+            arrivalTimes.put(state.node, state.arrivalTime);
+            departureFuel.put(state.node, state.departureFuel);
+            state = state.previous;
         }
+        arrivalTimes.put(state.node, state.arrivalTime);
+        departureFuel.put(state.node, state.departureFuel);
 
         Collections.reverse(path);
-        return new PathResult(path, minCosts.get(destination), totalMinutes, totalKm, arrivalTimes);
+        double totalHours = Duration.between(state.arrivalTime, destinationState.arrivalTime).toSeconds() / 3600.0;
+        return new PathResult(path, destinationState.cost, totalHours, totalKm, arrivalTimes, departureFuel);
+    }
+
+    /**
+     * A location can be reached cheaper but with less fuel or with more hours driven, so the cheapest state alone is not enough.
+     * States are extracted in ascending order of cost, so an explored state that has at least as much fuel
+     * and at most as many hours driven makes the new one useless.
+     */
+    private static boolean isDominated(JourneyState state, List<JourneyState> exploredStates) {
+        for (JourneyState explored : exploredStates) {
+            if (explored.fuelLiters >= state.fuelLiters && explored.driveHoursToday <= state.driveHoursToday) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean wasVisited(JourneyState state, PointOfInterest pointOfInterest) {
+        for (JourneyState current = state; current != null; current = current.previous) {
+            if (current.node.equals(pointOfInterest)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public static double penalizeEdgeWeight(Vehicle vehicle, JourneyState currentState, PointOfInterest neighbour, PointOfInterest destination) {
@@ -131,7 +148,7 @@ public class Dijkstra {
                 totalPenalization += 5000.0 * (0.30 - fuelRatio);
             }
 
-            else if (vehicle.getEngineType() == Vehicle.EngineType.ELECTRIC && !((GasStation) neighbour).hasElectricCharger()) {
+            else if (!canRefuel((GasStation) neighbour, vehicle)) {
                 totalPenalization += 5000.0 * (0.30 - fuelRatio);
             }
         }
@@ -165,36 +182,33 @@ public class Dijkstra {
             throw new ServiceException("Null arguments provided to Dijkstra algorithm");
         }
 
-        //The array of the minimum costs to each location (Point of Interest)
-        Map<PointOfInterest, Double> minCosts = new HashMap<>();
-
-        //The array of parent edges that connects a Point of Interest to the parent edge
-        Map<PointOfInterest, Edge> parent = new HashMap<>();
-
-        //The arrival times to each location (Point of Interest)
-        Map<PointOfInterest, LocalDateTime> arrivalTimes = new HashMap<>();
+        //The states already explored for each location (Point of Interest)
+        Map<PointOfInterest, List<JourneyState>> exploredStates = new HashMap<>();
 
         PriorityQueue<JourneyState> priorityQueue = new PriorityQueue<>();
 
-        minCosts.put(start, 0.0);
-        arrivalTimes.put(start, startDateTime);
-        priorityQueue.add(new JourneyState(start, 0.0, 0.0, 0.0, vehicle.getCurrentFuel()));
+        JourneyState startState = new JourneyState(start, 0.0, 0.0, 0.0, vehicle.getCurrentFuel());
+        startState.arrivalTime = startDateTime;
+        startState.departureFuel = startState.fuelLiters;
+        priorityQueue.add(startState);
 
         while (!priorityQueue.isEmpty()) {
             JourneyState currentState = priorityQueue.poll();
             PointOfInterest current = currentState.node;
 
             if (current.equals(destination)) {
-                break;
+                return reconstructPath(currentState);
             }
 
-            if (currentState.cost > minCosts.getOrDefault(current, Double.MAX_VALUE)) {
+            List<JourneyState> currentExplored = exploredStates.computeIfAbsent(current, k -> new ArrayList<>());
+            if (isDominated(currentState, currentExplored)) {
                 continue;
             }
-
-            LocalDateTime currentArrival = arrivalTimes.get(current);
+            currentExplored.add(currentState);
 
             JourneyState updatedState = applyNodeRefuelAndRestRules(currentState, vehicle);
+            currentState.departureFuel = updatedState.fuelLiters;
+            LocalDateTime departureTime = currentState.arrivalTime.plusSeconds(Math.round(updatedState.minutesStopped * 60));
             List<Edge> neighbours = adjacencyList.getOrDefault(current, Collections.emptyList());
 
             for (Edge edge : neighbours) {
@@ -209,11 +223,11 @@ public class Dijkstra {
                 if (current instanceof City || neighbour instanceof City) {
                     double trafficFactor;
                     if (current instanceof City) {
-                        trafficFactor = CalculationsService.getCityCongestionFactor((City) current, currentArrival);
+                        trafficFactor = CalculationsService.getCityCongestionFactor((City) current, departureTime);
                     }
 
                     else {
-                        trafficFactor = CalculationsService.getCityCongestionFactor((City) neighbour, currentArrival);
+                        trafficFactor = CalculationsService.getCityCongestionFactor((City) neighbour, departureTime);
                     }
                     driveDurationHours = edge.getDrivingTime(trafficFactor);
                     fuelNeeded = edge.getFuelConsumption(vehicle, trafficFactor);
@@ -232,26 +246,23 @@ public class Dijkstra {
                     continue;
                 }
 
-                double newCost = minCosts.get(current) + edgeWeight;
-                if (newCost < minCosts.getOrDefault(neighbour, Double.MAX_VALUE)) {
-                    minCosts.put(neighbour, newCost);
-                    parent.put(neighbour, edge);
-
-                    long durationMinutes = (long) (driveDurationHours * 60);
-                    LocalDateTime nextArrival = currentArrival.plusMinutes(durationMinutes);
-
-                    nextArrival = nextArrival.plusMinutes((long) updatedState.minutesStopped);
-
-                    arrivalTimes.put(neighbour, nextArrival);
-                    priorityQueue.add(new JourneyState(neighbour, newCost, updatedState.driveHoursSinceRest + driveDurationHours, updatedState.driveHoursToday + driveDurationHours, updatedState.fuelLiters - fuelNeeded));
+                if (wasVisited(currentState, neighbour)) {
+                    continue;
                 }
+
+                JourneyState nextState = new JourneyState(neighbour, currentState.cost + edgeWeight, updatedState.driveHoursSinceRest + driveDurationHours, updatedState.driveHoursToday + driveDurationHours, updatedState.fuelLiters - fuelNeeded);
+                if (isDominated(nextState, exploredStates.getOrDefault(neighbour, Collections.emptyList()))) {
+                    continue;
+                }
+
+                nextState.previous = currentState;
+                nextState.edge = edge;
+                nextState.arrivalTime = departureTime.plusSeconds(Math.round(driveDurationHours * 3600));
+                nextState.departureFuel = nextState.fuelLiters;
+                priorityQueue.add(nextState);
             }
         }
 
-        if (!minCosts.containsKey(destination)) {
-            return null;
-        }
-
-        return reconstructPath(start, destination, parent, minCosts, arrivalTimes);
+        return null;
     }
 }

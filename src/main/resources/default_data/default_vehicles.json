@@ -6,8 +6,7 @@
     "releaseYear": 2023,
     "totalKilometres": 18200,
     "engineType": "ELECTRIC",
-    "fuelCapacity": 75.0,
-    "currentFuel": 60.0
+    "fuelCapacity": 75.0
   },
 
   {
@@ -17,8 +16,7 @@
     "releaseYear": 2022,
     "totalKilometres": 4500,
     "engineType": "ICE_DIESEL",
-    "fuelCapacity": 50.0,
-    "currentFuel": 35.5
+    "fuelCapacity": 50.0
   },
 
   {
@@ -28,8 +26,7 @@
     "releaseYear": 2023,
     "totalKilometres": 29000,
     "engineType": "ELECTRIC",
-    "fuelCapacity":83.9,
-    "currentFuel": 41.0
+    "fuelCapacity":83.9
   },
 
   {
@@ -39,8 +36,7 @@
     "releaseYear": 2024,
     "totalKilometres": 5000,
     "engineType": "ICE_GASOLINE",
-    "fuelCapacity": 55.0,
-    "currentFuel": 55.0
+    "fuelCapacity": 55.0
   },
 
   {
@@ -50,8 +46,7 @@
     "releaseYear": 2021,
     "totalKilometres": 82000,
     "engineType": "ICE_GASOLINE",
-    "fuelCapacity": 50.0,
-    "currentFuel": 12.0
+    "fuelCapacity": 50.0
   },
 
   {
@@ -61,8 +56,7 @@
     "releaseYear": 2022,
     "totalKilometres": 3400,
     "engineType": "ICE_DIESEL",
-    "fuelCapacity": 54.0,
-    "currentFuel": 28.0
+    "fuelCapacity": 54.0
   },
 
   {
@@ -72,8 +66,7 @@
     "releaseYear": 2023,
     "totalKilometres": 12500,
     "engineType": "ELECTRIC",
-    "fuelCapacity": 77.4,
-    "currentFuel": 58.0
+    "fuelCapacity": 77.4
   },
 
   {
@@ -83,8 +76,7 @@
     "releaseYear": 2024,
     "totalKilometres": 3200,
     "engineType": "ELECTRIC",
-    "fuelCapacity": 93.4,
-    "currentFuel": 80.0
+    "fuelCapacity": 93.4
   },
 
   {
@@ -94,8 +86,7 @@
     "releaseYear": 2020,
     "totalKilometres": 11000,
     "engineType": "ICE_DIESEL",
-    "fuelCapacity": 45.0,
-    "currentFuel": 18.5
+    "fuelCapacity": 45.0
   },
 
   {
@@ -105,7 +96,6 @@
     "releaseYear": 2021,
     "totalKilometres": 6500,
     "engineType": "ICE_GASOLINE",
-    "fuelCapacity": 52.0,
-    "currentFuel": 40.0
+    "fuelCapacity": 52.0
   }
 ]

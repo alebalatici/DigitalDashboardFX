@@ -69,11 +69,12 @@ public class CalculationsService {
         DayOfWeek day = arrivalTime.getDayOfWeek();
         boolean isWeekend = (day == DayOfWeek.SATURDAY || day == DayOfWeek.SUNDAY);
 
-        if (isWeekend) {
+        //A missing value in the JSON files is loaded as 0, which would mean infinite speed
+        if (isWeekend && city.getWeekendCongestionFactor() > 0) {
             return city.getWeekendCongestionFactor();
         }
 
-        return city.getWeekdayCongestionFactor();
+        return city.getWeekdayCongestionFactor() > 0 ? city.getWeekdayCongestionFactor() : 1.0;
     }
 
     /**

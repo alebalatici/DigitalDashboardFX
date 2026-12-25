@@ -57,9 +57,9 @@ public class RepoTests {
     void testAddVehicle() {
         VehicleFileRepository repo = new VehicleFileRepository(tempFilePathVehicles);
         assertEquals(10, repo.getAllVehicles().size());
-        repo.addVehicle(new Vehicle(11, "brand", "model", 2001, 1000, Vehicle.EngineType.ICE_DIESEL, 700, 500));
+        repo.addVehicle(new Vehicle(11, "brand", "model", 2001, 1000, Vehicle.EngineType.ICE_DIESEL, 700));
         assertEquals(11, repo.getAllVehicles().size());
-        assertThrows(RepositoryException.class, () -> repo.addVehicle(new Vehicle(11, "brand", "model", 2001, 1000, Vehicle.EngineType.ICE_DIESEL, 700, 500)));
+        assertThrows(RepositoryException.class, () -> repo.addVehicle(new Vehicle(11, "brand", "model", 2001, 1000, Vehicle.EngineType.ICE_DIESEL, 700)));
     }
 
     @Test
@@ -74,7 +74,8 @@ public class RepoTests {
         assertEquals(18200, vehicle.getTotalKilometres());
         assertEquals(Vehicle.EngineType.ELECTRIC, vehicle.getEngineType());
         assertEquals(75.0, vehicle.getFuelCapacity());
-        assertEquals(60.0, vehicle.getCurrentFuel());
+        assertEquals(75.0, vehicle.getCurrentFuel());
+        assertTrue(vehicle.getBaseConsumption() > 0);
     }
 
     @Test
@@ -166,5 +167,29 @@ public class RepoTests {
         assertEquals(45, restaurant.getAverageStopDuration());
         assertEquals("Traditional", restaurant.getCuisineType());
         assertEquals(4.3, restaurant.getRating());
+    }
+
+    @Test
+    void testSavedDataCanBeReloaded() {
+        VehicleFileRepository repoVehicle = new VehicleFileRepository(tempFilePathVehicles);
+        Vehicle vehicle = new Vehicle(11, "brand", "model", 2001, 1000, Vehicle.EngineType.ICE_DIESEL, 700);
+        vehicle.setCurrentFuel(300);
+        vehicle.setBaseConsumption(9);
+        repoVehicle.addVehicle(vehicle);
+        Vehicle reloadedVehicle = new VehicleFileRepository(tempFilePathVehicles).findVehicle("brand", "model", 2001);
+        assertEquals(300, reloadedVehicle.getCurrentFuel());
+        assertEquals(9, reloadedVehicle.getBaseConsumption());
+
+        PointOfInterestFileRepository repo = new PointOfInterestFileRepository(tempFilePathCities);
+        repo.loadFromFile(tempFilePathHotels);
+        repo.addPointOfInterest(new City("Name", "Country", 50.0, 51.0, 1.8, 1.4));
+        repo.addPointOfInterest(new GasStation("Name", "Country", 50.0, 51.0, 20, true, 50.0));
+        repo.addPointOfInterest(new Restaurant("Name", "Country", 50.0, 51.0, 50, "Traditional", 4.8));
+
+        PointOfInterestFileRepository reloaded = new PointOfInterestFileRepository(tempFilePathCities);
+        assertEquals(11, reloaded.getAllPointsOfInterest("CITY").size());
+        assertEquals(0, reloaded.getAllPointsOfInterest("HOTEL").size());
+        assertTrue(((GasStation) reloaded.findPointOfInterestByNameAndType("Name", "GAS_STATION")).hasElectricCharger());
+        assertEquals("Traditional", ((Restaurant) reloaded.findPointOfInterestByNameAndType("Name", "RESTAURANT")).getCuisineType());
     }
 }

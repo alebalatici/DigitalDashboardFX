@@ -2,6 +2,8 @@ package org.example.gui.components.simulation_view_components;
 
 import javafx.animation.SequentialTransition;
 import javafx.application.Platform;
+import javafx.event.ActionEvent;
+import javafx.event.EventHandler;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -30,16 +32,19 @@ public class RouteMapCanvas extends Pane {
     private boolean isRunning = false;
     private final TerminalLogService terminalLogService;
 
+    private final TelemetryPanel telemetryPanel;
+
     private static final double SIMULATION_SPEED_FACTOR = 30.0;
 
     private String warningMessageText = null;
 
     private RouteAnimationManager routeAnimationManager;
 
-    public RouteMapCanvas(Button actionButton, Button restartButton, TerminalLogService terminalLogService) {
+    public RouteMapCanvas(Button actionButton, Button restartButton, TerminalLogService terminalLogService, TelemetryPanel telemetryPanel) {
         this.actionButton = actionButton;
         this.restartButton = restartButton;
         this.terminalLogService = terminalLogService;
+        this.telemetryPanel = telemetryPanel;
 
         widthProperty().addListener((observable, oldValue, newValue) -> {
             renderRoute();
@@ -95,15 +100,33 @@ public class RouteMapCanvas extends Pane {
                 routeAnimationManager.resetMarkerPosition();
             }
 
-            isRunning = false;
-            if (actionButton != null) {
-                actionButton.setText("START SIMULATION");
-            }
+            resetControls();
 
-            if (restartButton != null) {
-                restartButton.setVisible(false);
-                restartButton.setManaged(false);
+            if (terminalLogService != null) {
+                terminalLogService.log("SIMULATION RESET TO START POINT.", TerminalLogService.COLOR_DEFAULT);
             }
+        }
+    }
+
+    /**
+     * Stops the animation when the view is closed
+     */
+    public void stopSimulation() {
+        if (fullSimulationSequence != null) {
+            fullSimulationSequence.stop();
+        }
+        resetControls();
+    }
+
+    private void resetControls() {
+        isRunning = false;
+        if (actionButton != null) {
+            actionButton.setText("START SIMULATION");
+        }
+
+        if (restartButton != null) {
+            restartButton.setVisible(false);
+            restartButton.setManaged(false);
         }
     }
 
@@ -144,15 +167,12 @@ public class RouteMapCanvas extends Pane {
     }
 
     private void renderRoute() {
-        if (warningMessageText != null) {
+        if (warningMessageText != null || currentPathResult == null) {
             return;
         }
 
         this.getChildren().clear();
-
-        if (fullSimulationSequence != null) {
-            fullSimulationSequence.stop();
-        }
+        stopSimulation();
 
         double width = getWidth();
         double height = getHeight();
@@ -183,25 +203,19 @@ public class RouteMapCanvas extends Pane {
             mappedPoints.add(new MapPoint(poi, x, y));
         }
 
-        routeAnimationManager = new RouteAnimationManager(this, edges, arrivalTimes, mappedPoints, terminalLogService);
+        routeAnimationManager = new RouteAnimationManager(this, edges, arrivalTimes, currentPathResult.getDepartureFuel(), mappedPoints, terminalLogService, telemetryPanel);
         routeAnimationManager.drawSegments();
         routeAnimationManager.drawPinsAndTags();
 
         fullSimulationSequence = new SequentialTransition();
 
-        fullSimulationSequence.setOnFinished(event -> {
-            this.isRunning = false;
-            if (actionButton != null) {
-                Platform.runLater(() -> actionButton.setText("START SIMULATION"));
-            }
-
-            if (restartButton != null) {
-                restartButton.setVisible(false);
-                restartButton.setManaged(false);
-            }
-        });
-
         routeAnimationManager.setAnimation(fullSimulationSequence, SIMULATION_SPEED_FACTOR);
+
+        EventHandler<ActionEvent> onJourneyCompleted = fullSimulationSequence.getOnFinished();
+        fullSimulationSequence.setOnFinished(event -> {
+            onJourneyCompleted.handle(event);
+            resetControls();
+        });
         setControls();
     }
 

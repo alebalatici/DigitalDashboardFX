@@ -23,12 +23,14 @@ import org.example.gui.utils.Initializer;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
 
 public class NavigationView extends BorderPane {
     private final VehicleService srvVehicle;
     private final PointOfInterestService srvPointOfInterest;
     private Initializer initializer = new Initializer();
     private final Runnable onHomePressed;
+    private final Runnable onSearchPressed;
 
     private TextField startLocationInput;
     private TextField destinationLocationInput;
@@ -40,10 +42,11 @@ public class NavigationView extends BorderPane {
 
     private MapComponents mapComponent;
 
-    public NavigationView(VehicleService srvVehicle, PointOfInterestService srvPointOfInterest, Runnable onHomePressed) {
+    public NavigationView(VehicleService srvVehicle, PointOfInterestService srvPointOfInterest, Runnable onHomePressed, Runnable onSearchPressed) {
         this.srvVehicle = srvVehicle;
         this.srvPointOfInterest = srvPointOfInterest;
         this.onHomePressed = onHomePressed;
+        this.onSearchPressed = onSearchPressed;
         initializer.applyCSS("/style/navigation.css", this);
         initializeNavigationViewComponents();
     }
@@ -81,6 +84,12 @@ public class NavigationView extends BorderPane {
         searchButton.setMaxWidth(Double.MAX_VALUE);
         searchButton.setPrefHeight(45);
         ColorUtils.updateCustomizeButtonColor(searchButton, activeVehicle.getEngineType());
+
+        searchButton.setOnAction(e -> {
+            if (onSearchPressed != null) {
+                onSearchPressed.run();
+            }
+        });
 
         controlPanel.getChildren().addAll(header, search, dateTimePicker, searchButton);
         return controlPanel;
@@ -142,6 +151,10 @@ public class NavigationView extends BorderPane {
             AppSessionNavigation.getInstance().setStartDate(datePicker.getValue());
         });
 
+        timeField.textProperty().addListener((observable, oldValue, newValue) -> {
+            AppSessionNavigation.getInstance().setStartTime(parseTime(newValue));
+        });
+
         AutoCompleteHelper.setupAutoCompleteTime(timeField, selectedTime -> {
             timeField.setText(selectedTime.toString());
             AppSessionNavigation.getInstance().setStartTime(selectedTime);
@@ -151,6 +164,20 @@ public class NavigationView extends BorderPane {
 
         dateTimePicker.getChildren().addAll(dateLabel, datePicker, timeBox);
         return dateTimePicker;
+    }
+
+    private LocalTime parseTime(String text) {
+        try {
+            return LocalTime.parse(text.trim(), DateTimeFormatter.ofPattern("H:mm"));
+        }
+
+        catch (DateTimeParseException e) {
+            return null;
+        }
+    }
+
+    private City findCityByText(String text) {
+        return srvPointOfInterest.getOnlyCities().stream().filter(city -> city.getStringSearching().equalsIgnoreCase(text.trim())).findFirst().orElse(null);
     }
 
     private VBox initializeSearchRoutePanel() {
@@ -172,6 +199,29 @@ public class NavigationView extends BorderPane {
             destinationLocationInput.setText(destinationCity.getStringSearching());
             putDestinationCityOnMap();
         }
+
+        //The selected city must always match the text, otherwise the simulation would use the previous selection
+        startLocationInput.textProperty().addListener((observable, oldValue, newValue) -> {
+            this.sourceCity = findCityByText(newValue);
+            AppSessionNavigation.getInstance().setSourceCity(sourceCity);
+            if (sourceCity != null) {
+                putSourceCityOnMap();
+            }
+            else {
+                mapComponent.clearSourcePin();
+            }
+        });
+
+        destinationLocationInput.textProperty().addListener((observable, oldValue, newValue) -> {
+            this.destinationCity = findCityByText(newValue);
+            AppSessionNavigation.getInstance().setDestinationCity(destinationCity);
+            if (destinationCity != null) {
+                putDestinationCityOnMap();
+            }
+            else {
+                mapComponent.clearDestinationPin();
+            }
+        });
 
         AutoCompleteHelper.setupAutoCompleteCity(startLocationInput, srvPointOfInterest, selectedCity -> {
             AppSessionNavigation.getInstance().setSourceCity(selectedCity);

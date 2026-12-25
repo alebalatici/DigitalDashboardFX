@@ -108,6 +108,12 @@ public class CustomizeVehicleForm {
                 double baseConsumption = StringUtils.parseDoubleOrDefault(textFieldBaseConsumption.getText(), activeVehicle.getBaseConsumption());
 
                 srvVehicle.modifyVehicleParameters(activeVehicle, fuelCapacity, currentFuelCapacity, baseConsumption);
+                textFieldFuelCapacity.clear();
+                textFieldFuelCapacity.setPromptText("Current: " + activeVehicle.getFuelCapacity());
+                textFieldCurrentFuel.clear();
+                textFieldCurrentFuel.setPromptText("Current: " + activeVehicle.getCurrentFuel());
+                textFieldBaseConsumption.clear();
+                textFieldBaseConsumption.setPromptText("Current: " + activeVehicle.getBaseConsumption());
                 initializer.showMessageLabel(verificationLabel, "SAVED", "succesfull-verification");
 
                 if (onRefreshRequired != null) {
@@ -116,7 +122,7 @@ public class CustomizeVehicleForm {
             }
 
             catch (Exception exception) {
-                initializer.showMessageLabel(verificationLabel, "SAVE FAILED: INVALID DATA", "error-verification");
+                initializer.showMessageLabel(verificationLabel, "SAVE FAILED: " + exception.getMessage().trim(), "error-verification");
             }
         });
 
@@ -238,13 +244,13 @@ public class CustomizeVehicleForm {
         }
 
         else if (val >= 70) {
-            statusText = "BATTERY HAEALTH: " + (int) Math.floor(val) + "% - DEGRADED";
+            statusText = "BATTERY HEALTH: " + (int) Math.floor(val) + "% - DEGRADED";
             styleClass = "status-degraded";
             colorHex = "#BF55EC";
         }
 
         else {
-            statusText = "BATTERY HAEALTH: " + (int) Math.floor(val) + "% - CRITICAL";
+            statusText = "BATTERY HEALTH: " + (int) Math.floor(val) + "% - CRITICAL";
             styleClass = "status-critical";
             colorHex = "#FF0000";
         }

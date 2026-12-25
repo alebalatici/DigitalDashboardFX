@@ -1,9 +1,7 @@
 package org.example.gui.views;
 
 import javafx.animation.Animation;
-import javafx.animation.KeyFrame;
 import javafx.animation.ScaleTransition;
-import javafx.animation.Timeline;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -17,8 +15,6 @@ import javafx.util.Duration;
 import org.example.gui.utils.Initializer;
 
 import java.net.URL;
-import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 
 public class WelcomeView extends StackPane {
     private final Runnable onStartJourney;
@@ -67,9 +63,11 @@ public class WelcomeView extends StackPane {
 
         startButton = new Button("MENU");
         startButton.getStyleClass().add("primary-button");
-        startButton.setOnAction(event -> onStartJourney.run());
+        startButton.setOnAction(event -> {
+            mediaPlayer.dispose();
+            onStartJourney.run();
+        });
 
-        initializeClock(timeLabel, dateLabel);
         contentBox.getChildren().addAll(titleText, timeLabel, startButton);
         this.getChildren().add(contentBox);
     }
@@ -81,20 +79,5 @@ public class WelcomeView extends StackPane {
         mediaView.fitHeightProperty().bind(heightProperty());
         mediaView.setPreserveRatio(false);
         this.getChildren().add(mediaView);
-    }
-
-    private void initializeClock(Label clockLabel, Label dateLabel) {
-
-        DateTimeFormatter timeFormatter = DateTimeFormatter.ofPattern("HH:mm:ss");
-        DateTimeFormatter dateFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-
-        Timeline clock = new Timeline(new KeyFrame(Duration.ZERO, e -> {
-            LocalDateTime now = LocalDateTime.now();
-            clockLabel.setText(timeFormatter.format(now));
-            dateLabel.setText(dateFormatter.format(now));
-        }), new KeyFrame(Duration.seconds(1)));
-
-        clock.setCycleCount(Timeline.INDEFINITE);
-        clock.play();
     }
 }

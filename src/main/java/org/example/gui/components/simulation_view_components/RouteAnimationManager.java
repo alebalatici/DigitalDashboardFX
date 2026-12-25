@@ -24,6 +24,7 @@ public class RouteAnimationManager
 {
     private final List<Edge> edges;
     private final Map<PointOfInterest, LocalDateTime> arrivalTimes;
+    private final Map<PointOfInterest, Double> departureFuel;
     private final List<MapPoint> mappedPoints;
     private final Pane canvas;
     private final TerminalLogService terminalLogService;
@@ -31,12 +32,16 @@ public class RouteAnimationManager
     private final Map<PointOfInterest, Text> pointLabels = new HashMap<>();
     private Circle vehicleMarker;
 
-    public RouteAnimationManager(Pane canvas, List<Edge> edges, Map<PointOfInterest, LocalDateTime> arrivalTimes, List<MapPoint> mappedPoints, TerminalLogService terminalLogService) {
+    private final TelemetryPanel telemetryPanel;
+
+    public RouteAnimationManager(Pane canvas, List<Edge> edges, Map<PointOfInterest, LocalDateTime> arrivalTimes, Map<PointOfInterest, Double> departureFuel, List<MapPoint> mappedPoints, TerminalLogService terminalLogService, TelemetryPanel telemetryPanel) {
         this.edges = edges;
         this.arrivalTimes = arrivalTimes;
+        this.departureFuel = departureFuel;
         this.mappedPoints = mappedPoints;
         this.canvas = canvas;
         this.terminalLogService = terminalLogService;
+        this.telemetryPanel = telemetryPanel;
     }
 
     public void drawSegments() {
@@ -123,10 +128,14 @@ public class RouteAnimationManager
         canvas.getChildren().add(vehicleMarker);
     }
 
-    private void logNewEdge(PauseTransition pauseLogAnim, LocalDateTime startTime, MapPoint sourceMapPoint, MapPoint destinationMapPoint) {
+    private void logNewEdge(PauseTransition pauseLogAnim, LocalDateTime startTime, double speedKmH, MapPoint sourceMapPoint) {
         if (pauseLogAnim != null) {
             pauseLogAnim.setOnFinished(event -> {
                 resetPoiLabelsVisibility();
+
+                if (telemetryPanel != null) {
+                    telemetryPanel.updateTelemetry(speedKmH, departureFuel.get(sourceMapPoint.getPointOfInterest()));
+                }
 
                 Text sourceLabel = pointLabels.get(sourceMapPoint.getPointOfInterest());
                 if (sourceLabel != null) {
@@ -134,8 +143,6 @@ public class RouteAnimationManager
                 }
 
                 if (terminalLogService != null) {
-                  //  String msg = sourceMapPoint.getPointOfInterest().getName() + " " + destinationMapPoint.getPointOfInterest().getName() + " -> " + destinationMapPoint.getPointOfInterest().getName();
-
                     boolean isCity = sourceMapPoint.getPointOfInterest() instanceof City;
                     boolean isVirtualPoint = sourceMapPoint.getPointOfInterest() instanceof VirtualPoint;
                     StringBuilder msg = new StringBuilder();
@@ -159,11 +166,13 @@ public class RouteAnimationManager
 
     public void setAnimation(SequentialTransition fullSimulationSequence, double SIMULATION_SPEED_FACTOR) {
         setupMarker();
+
         fullSimulationSequence.statusProperty().addListener((observable, oldStatus, newStatus) -> {
             if (newStatus == Animation.Status.STOPPED) {
                 resetPoiLabelsVisibility();
-                if (terminalLogService != null) {
-                    terminalLogService.log("SIMULATION RESET TO START POINT.", TerminalLogService.COLOR_DEFAULT);
+
+                if (telemetryPanel != null) {
+                    telemetryPanel.resetTelemetry();
                 }
             }
         });
@@ -188,8 +197,9 @@ public class RouteAnimationManager
                 durationMinutes = 1;
             }
 
+            double speedKmH = edge.getSpeedKmhArrivalTime(endTime);
             PauseTransition pauseLogAnim = new PauseTransition(javafx.util.Duration.millis(1));
-            logNewEdge(pauseLogAnim, startTime, sourceMapPoint, destinationMapPoint);
+            logNewEdge(pauseLogAnim, startTime, speedKmH, sourceMapPoint);
             fullSimulationSequence.getChildren().add(pauseLogAnim);
 
             Path segPath = new Path();
@@ -201,9 +211,15 @@ public class RouteAnimationManager
             segmentAnim.setPath(segPath);
             segmentAnim.setNode(vehicleMarker);
 
+
+
             fullSimulationSequence.getChildren().add(segmentAnim);
 
             fullSimulationSequence.setOnFinished(event -> {
+                if (telemetryPanel != null) {
+                    telemetryPanel.updateTelemetry(0, departureFuel.get(destinationMapPoint.getPointOfInterest()));
+                }
+
                 if (terminalLogService != null && !mappedPoints.isEmpty()) {
                     MapPoint lastPoint = mappedPoints.get(mappedPoints.size() - 1);
                     LocalDateTime finalArrivalTime = arrivalTimes.get(lastPoint.getPointOfInterest());

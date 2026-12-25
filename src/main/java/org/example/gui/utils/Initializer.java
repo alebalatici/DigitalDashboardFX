@@ -49,7 +49,16 @@ public class Initializer {
         }), new KeyFrame(Duration.seconds(1)));
 
         clock.setCycleCount(Timeline.INDEFINITE);
-        clock.play();
+
+        //The clock runs only while its view is displayed, otherwise every closed view would stay in memory
+        timeLabel.sceneProperty().addListener((observable, oldScene, newScene) -> {
+            if (newScene == null) {
+                clock.stop();
+            }
+            else {
+                clock.play();
+            }
+        });
     }
 
     public MediaPlayer initializeMediaPlayer(String path) {
@@ -153,6 +162,8 @@ public class Initializer {
 
     public void showMessageLabel(Label messageLabel, String message, String styleClass) {
         messageLabel.setText(message);
+        messageLabel.setWrapText(true);
+        messageLabel.getStyleClass().removeAll("succesfull-verification", "error-verification");
         messageLabel.getStyleClass().add(styleClass);
         messageLabel.setVisible(true);
         messageLabel.setManaged(true);

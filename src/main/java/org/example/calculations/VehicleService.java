@@ -20,9 +20,9 @@ public class VehicleService {
         this.val = val;
     }
 
-    public void addVehicle(int id, String brand, String model, int releaseYear, int totalKilometres, Vehicle.EngineType engineType, double fuelCapacity, double currentFuel) {
+    public void addVehicle(int id, String brand, String model, int releaseYear, int totalKilometres, Vehicle.EngineType engineType, double fuelCapacity) {
         try {
-            Vehicle vehicle = new Vehicle(id, brand, model, releaseYear, totalKilometres, engineType, fuelCapacity, currentFuel);
+            Vehicle vehicle = new Vehicle(id, brand, model, releaseYear, totalKilometres, engineType, fuelCapacity);
             val.validateVehicle(vehicle);
             repo.addVehicle(vehicle);
         }
@@ -102,7 +102,7 @@ public class VehicleService {
     }
 
     public void validateCurrentFuel(String text) {
-        val.validateFuelCapacity(text);
+        val.validateCurrentFuel(text, Double.MAX_VALUE);
     }
 
     public void validateBaseConsumption(String text) {

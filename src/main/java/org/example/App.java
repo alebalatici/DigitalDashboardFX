@@ -24,6 +24,10 @@ public class App
         repoPointOfInterest.loadFromFile("data/restaurants.json");
         PointOfInterestService srvPointOfInterest = new PointOfInterestService(repoPointOfInterest, valPointOfInterest);
 
+        if (srvVehicle.getAllVehicles().isEmpty() || srvPointOfInterest.getOnlyCities().isEmpty()) {
+            throw new IllegalStateException("No vehicles or cities found in the data/ folder. Run the application from the project's root folder.");
+        }
+
         srvPointOfInterest.setMaxConnectDistanceKm(200);
         srvPointOfInterest.buildGraph();
 

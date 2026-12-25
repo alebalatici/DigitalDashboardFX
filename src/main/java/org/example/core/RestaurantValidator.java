@@ -11,11 +11,11 @@ public class RestaurantValidator extends RestStationValidator {
 
         assert restaurant != null;
         if (restaurant.getRating() < 0 || restaurant.getRating() > 10) {
-            errors = "Restaurant rating must be between 0 and 10\n";
+            errors += "Restaurant rating must be between 0 and 10\n";
         }
 
-        if (restaurant.getCuisineType().isEmpty()) {
-            errors = "Cuisine type cannot be empty\n ";
+        if (restaurant.getCuisineType() == null || restaurant.getCuisineType().isEmpty()) {
+            errors += "Cuisine type cannot be empty\n";
         }
 
         if (!errors.isEmpty()) {
