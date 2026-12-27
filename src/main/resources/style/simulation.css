@@ -189,6 +189,23 @@
     -fx-background-color: #FF0055;
 }
 
+.custom-combo-box .list-cell {
+    -fx-background-color: transparent;
+    -fx-text-fill: #FFFFFF;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+}
+
+.custom-combo-box .combo-box-popup .list-view {
+    -fx-background-color: #12131c;
+    -fx-border-color: #FF0055;
+    -fx-border-width: 1px;
+}
+
+.custom-combo-box .combo-box-popup .list-cell:filled:hover {
+    -fx-background-color: rgba(255, 0, 85, 0.35);
+}
+
 
 
 
@@ -283,12 +300,12 @@
     -fx-font-family: 'Consolas', monospace;
 
     -fx-font-size: 15px;
-    -fx-padding: 10px 14px;
+    -fx-padding: 10px;
     -fx-min-height: 35px;
     -fx-pref-height: 35px;
 
-    -fx-min-width: 140px;
-    -fx-pref-width: 140px;
+    -fx-min-width: 150px;
+    -fx-pref-width: 150px;
 }
 
 .edit-group-field:focused {
@@ -419,32 +436,47 @@
     -fx-effect: dropshadow(three-pass-box, #FF9900, 12, 0, 0, 0);
 }
 
-.badge-bracket {
-    -fx-padding: 4px 12px;
-    -fx-border-width: 0px 3px 0px 3px;
-    -fx-text-fill: #FFFFFF;
+.route-chip {
+    -fx-padding: 7px 16px;
+    -fx-background-color: rgba(18, 19, 28, 0.75);
+    -fx-background-radius: 16px;
+    -fx-border-color: rgba(255, 0, 85, 0.35);
+    -fx-border-width: 1px;
+    -fx-border-radius: 16px;
+}
+
+.route-chip-name, .route-chip-text, .route-chip-date {
     -fx-font-family: 'Consolas', monospace;
     -fx-font-size: 12px;
     -fx-font-weight: bold;
-    -fx-border-radius: 2px;
 }
 
-.badge-bracket-electric {
-    -fx-background-color: #004347;
-    -fx-border-color: #00F0FF;
-    -fx-effect: dropshadow(three-pass-box, #0098A3, 8, 0, 0, 0);
+.route-chip-text {
+    -fx-text-fill: #FFFFFF;
 }
 
-.badge-bracket-gasoline {
-    -fx-background-color: #00471D;
-    -fx-border-color: #00FF66;
-    -fx-effect: dropshadow(three-pass-box, #00A341, 8, 0, 0, 0);
+.route-chip-date {
+    -fx-text-fill: #A0A5B5;
 }
 
-.badge-bracket-diesel {
-    -fx-background-color: #472B00;
-    -fx-border-color: #FF9900;
-    -fx-effect: dropshadow(three-pass-box, #A36200, 8, 0, 0, 0);
+.route-chip-name-electric {
+    -fx-text-fill: #00F0FF;
+}
+
+.route-chip-name-gasoline {
+    -fx-text-fill: #00FF66;
+}
+
+.route-chip-name-diesel {
+    -fx-text-fill: #FF9900;
+}
+
+.route-chip-separator {
+    -fx-background-color: rgba(255, 255, 255, 0.18);
+    -fx-min-width: 1px;
+    -fx-max-width: 1px;
+    -fx-pref-height: 13px;
+    -fx-max-height: 13px;
 }
 
 .map-canvas {
@@ -455,7 +487,7 @@
 
 .gauge-widget {
     -fx-background-color: #0A0B10;
-    -fx-padding: 12px 25px;
+    -fx-padding: 8px 25px;
     -fx-border-color: #FF0055;
     -fx-border-radius: 6px;
 }
@@ -502,7 +534,7 @@
     -fx-font-family: 'Segoe UI', sans-serif;
     -fx-font-size: 15px;
     -fx-font-weight: 900; /* Extra bold */
-    -fx-padding: 14px 35px;
+    -fx-padding: 10px 35px;
     -fx-cursor: hand;
     -fx-letter-spacing: 1px;
 }
@@ -570,11 +602,17 @@
 
 .terminal-log-line {
     -fx-font-family: 'Consolas', 'JetBrains Mono', 'Fira Code', 'Courier New', monospace;
-    -fx-font-size: 11px;
+    -fx-font-size: 13px;
+    -fx-padding: 0;
+}
+
+.terminal-log-time {
+    -fx-text-fill: #7C8196;
+}
+
+.terminal-log-critical {
+    -fx-font-size: 16px;
     -fx-font-weight: bold;
-    -fx-padding: 3px 8px;
-    -fx-background-color: rgba(255, 255, 255, 0.02);
-    -fx-background-radius: 4px;
 }
 
 .terminal-log-glow {
@@ -595,6 +633,10 @@
     -fx-font-size: 15px;
     -fx-font-weight: bold;
     -fx-effect: dropshadow(three-pass-box, rgba(0, 255, 102, 0.8), 4, 0, 0, 0);
+}
+
+.save-message {
+    -fx-font-size: 11px;
 }
 
 .tip-label {

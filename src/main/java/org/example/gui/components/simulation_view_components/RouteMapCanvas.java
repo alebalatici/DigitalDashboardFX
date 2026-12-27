@@ -100,6 +100,10 @@ public class RouteMapCanvas extends Pane {
                 routeAnimationManager.resetMarkerPosition();
             }
 
+            if (telemetryPanel != null) {
+                telemetryPanel.resetTelemetry();
+            }
+
             resetControls();
 
             if (terminalLogService != null) {
@@ -185,8 +189,9 @@ public class RouteMapCanvas extends Pane {
         Map<PointOfInterest, LocalDateTime> arrivalTimes = currentPathResult.getArrivalTimes();
 
         double padding = 60.0;
+        double verticalPadding = 30.0;
         double usableWidth = width - (2 * padding);
-        double usableHeight = height - (2 * padding);
+        double usableHeight = height - (2 * verticalPadding);
 
         List<PointOfInterest> points = currentPathResult.getPointsOfInterest();
         if (points.isEmpty()) {
@@ -198,7 +203,7 @@ public class RouteMapCanvas extends Pane {
         List<MapPoint> mappedPoints = new ArrayList<>();
         for (PointOfInterest poi : points) {
             double x = padding + box.getNormalizedX(poi.getY()) * usableWidth;
-            double y = (height - padding) - box.getNormalizedY(poi.getX()) * usableHeight;
+            double y = (height - verticalPadding) - box.getNormalizedY(poi.getX()) * usableHeight;
 
             mappedPoints.add(new MapPoint(poi, x, y));
         }

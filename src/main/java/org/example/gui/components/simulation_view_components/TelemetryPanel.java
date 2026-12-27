@@ -5,10 +5,13 @@ import javafx.geometry.Pos;
 import javafx.scene.control.Label;
 import javafx.scene.control.ProgressBar;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import org.example.core.Vehicle;
 import org.example.gui.utils.ColorUtils;
 import org.example.gui.utils.Initializer;
+
+import java.util.Locale;
 
 public class TelemetryPanel {
     private final Vehicle activeVehicle;
@@ -19,10 +22,17 @@ public class TelemetryPanel {
     private Label fuelLabel;
     private ProgressBar fuelBar;
     private String fuelLabelTitle;
+    private Label odometerValueLabel;
+    private Label remainingValueLabel;
+    private double routeDistanceKm = 0;
 
     public TelemetryPanel(Vehicle activeVehicle, Initializer initializer) {
         this.activeVehicle = activeVehicle;
         this.initializer = initializer;
+    }
+
+    public Vehicle getActiveVehicle() {
+        return activeVehicle;
     }
 
     private VBox createGaugeWidget(String titleText, Label valueLabel, String unit) {
@@ -43,17 +53,16 @@ public class TelemetryPanel {
     }
 
     public VBox initializeTelemetryPanel() {
-        VBox telemetryPanel = new VBox(15);
+        VBox telemetryPanel = new VBox(8);
         telemetryPanel.getStyleClass().add("vehicle-card");
-        telemetryPanel.setPadding(new Insets(20));
-        telemetryPanel.setPrefHeight(340);
+        telemetryPanel.setPadding(new Insets(12, 20, 12, 20));
 
         Label title = new Label("VEHICLE LIVE TELEMETRY");
         title.getStyleClass().add("card-section-title");
 
         HBox gaugesBox = new HBox(30);
         gaugesBox.setAlignment(Pos.CENTER);
-        gaugesBox.setPadding(new Insets(10, 0, 10, 0));
+        gaugesBox.setFillHeight(false);
 
         boolean isElectric = activeVehicle.getEngineType() == Vehicle.EngineType.ELECTRIC;
 
@@ -67,10 +76,32 @@ public class TelemetryPanel {
 
         VBox energyBox = initializeFuelStatus();
 
-        telemetryPanel.getChildren().addAll(title, gaugesBox, energyBox);
+        HBox distanceBox = initializeDistanceStatus();
+
+        telemetryPanel.getChildren().addAll(title, gaugesBox, energyBox, distanceBox);
         return telemetryPanel;
     }
 
+    private HBox initializeDistanceStatus() {
+        odometerValueLabel = new Label();
+        remainingValueLabel = new Label();
+        updateDistance(0);
+
+        HBox distanceStatus = new HBox(20);
+        distanceStatus.getChildren().addAll(createDistanceItem("ODOMETER", odometerValueLabel), createDistanceItem("REMAINING", remainingValueLabel));
+        return distanceStatus;
+    }
+
+    private VBox createDistanceItem(String titleText, Label valueLabel) {
+        Label titleLabel = new Label(titleText);
+        titleLabel.getStyleClass().add("stat-label");
+        valueLabel.getStyleClass().add("stat-value");
+
+        VBox item = new VBox(titleLabel, valueLabel);
+        item.setPrefWidth(0);
+        HBox.setHgrow(item, Priority.ALWAYS);
+        return item;
+    }
 
     private VBox initializeFuelStatus() {
         VBox fuelStatus = new VBox(5);
@@ -112,6 +143,28 @@ public class TelemetryPanel {
             rpmValueLabel.setText(String.valueOf(rpm));
         }
 
+        updateFuelLevel(currentFuelLiters);
+    }
+
+    /**
+     * Called on every frame of the animation. The odometer is only displayed: the vehicle's total kilometres are not modified.
+     */
+    public void updateProgress(double currentFuelLiters, double travelledKm) {
+        updateFuelLevel(currentFuelLiters);
+        updateDistance(travelledKm);
+    }
+
+    public void setRouteDistance(double routeDistanceKm) {
+        this.routeDistanceKm = routeDistanceKm;
+        updateDistance(0);
+    }
+
+    private void updateDistance(double travelledKm) {
+        odometerValueLabel.setText(String.format(Locale.ROOT, "%.1f km", activeVehicle.getTotalKilometres() + travelledKm));
+        remainingValueLabel.setText(String.format(Locale.ROOT, "%.1f km", Math.max(0, routeDistanceKm - travelledKm)));
+    }
+
+    private void updateFuelLevel(double currentFuelLiters) {
         // Actualizare Combustibil / Baterie
         double ratio = Math.max(0.0, Math.min(1.0, currentFuelLiters / activeVehicle.getFuelCapacity()));
         int percentage = (int) Math.floor(ratio * 100);
@@ -124,5 +177,6 @@ public class TelemetryPanel {
         speedValueLabel.setText("0");
         rpmValueLabel.setText("0");
         updateTelemetry(0, activeVehicle.getCurrentFuel());
+        updateDistance(0);
     }
 }

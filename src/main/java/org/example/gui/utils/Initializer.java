@@ -40,7 +40,14 @@ public class Initializer {
     }
 
     public void initializeDateTimeLabels(Label timeLabel, Label dateLabel) {
-        DateTimeFormatter timeFormatter = DateTimeFormatter.ofPattern("HH:mm:ss");
+        initializeDateTimeLabels(timeLabel, dateLabel, "HH:mm:ss");
+    }
+
+    /**
+     * Returns the running clock, so that a view that leaves together with its whole scene can stop it
+     */
+    public Timeline initializeDateTimeLabels(Label timeLabel, Label dateLabel, String timePattern) {
+        DateTimeFormatter timeFormatter = DateTimeFormatter.ofPattern(timePattern);
         DateTimeFormatter dateFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy");
         Timeline clock = new Timeline(new KeyFrame(Duration.ZERO, e -> {
             LocalDateTime now = LocalDateTime.now();
@@ -59,6 +66,7 @@ public class Initializer {
                 clock.play();
             }
         });
+        return clock;
     }
 
     public MediaPlayer initializeMediaPlayer(String path) {

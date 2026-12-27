@@ -1,15 +1,20 @@
 package org.example.gui.components.simulation_view_components;
 
 import javafx.animation.Animation;
-import javafx.animation.PathTransition;
+import javafx.animation.Interpolator;
 import javafx.animation.PauseTransition;
 import javafx.animation.SequentialTransition;
+import javafx.animation.Transition;
 import javafx.scene.layout.Pane;
 import javafx.scene.shape.*;
 import javafx.scene.text.Text;
 import org.example.calculations.Edge;
 import org.example.core.City;
+import org.example.core.GasStation;
+import org.example.core.Hotel;
 import org.example.core.PointOfInterest;
+import org.example.core.RestStation;
+import org.example.core.Restaurant;
 import org.example.core.VirtualPoint;
 import org.example.gui.views.SimulationView;
 
@@ -17,11 +22,15 @@ import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 
 public class RouteAnimationManager
 {
+    //A stop has its own scale (milliseconds for each simulated minute) and an upper limit, so that a night at a hotel doesn't look frozen
+    private static final double STOP_SPEED_FACTOR = 50.0;
+    private static final double STOP_PAUSE_SECONDS = 3.0;
+    private static final double SPINNER_FRAMES_PER_SECOND = 8.0;
+
     private final List<Edge> edges;
     private final Map<PointOfInterest, LocalDateTime> arrivalTimes;
     private final Map<PointOfInterest, Double> departureFuel;
@@ -128,40 +137,131 @@ public class RouteAnimationManager
         canvas.getChildren().add(vehicleMarker);
     }
 
-    private void logNewEdge(PauseTransition pauseLogAnim, LocalDateTime startTime, double speedKmH, MapPoint sourceMapPoint) {
-        if (pauseLogAnim != null) {
-            pauseLogAnim.setOnFinished(event -> {
-                resetPoiLabelsVisibility();
+    private void onPointReached(PointOfInterest point, LocalDateTime arrivalTime, double stopMinutes) {
+        resetPoiLabelsVisibility();
 
+        Text pointLabel = pointLabels.get(point);
+        if (pointLabel != null) {
+            pointLabel.setVisible(true);
+        }
+
+        if (terminalLogService != null) {
+            StringBuilder msg = new StringBuilder();
+            msg.append("REACHED ").append(point.getName());
+            //The name of a VirtualPoint already says that it is a boundary
+            if (!(point instanceof VirtualPoint)) {
+                msg.append(", ").append(point.getCountry());
+                msg.append(" [").append(point.getType().replace('_', ' ')).append("]");
+            }
+
+            String colorHex = getPointColor(point);
+            terminalLogService.logSimulatedEvent(arrivalTime, msg.toString(), colorHex);
+
+            if (stopMinutes > 0) {
+                terminalLogService.logPause(arrivalTime, stopMinutes, colorHex);
+            }
+        }
+    }
+
+    private String getPointColor(PointOfInterest point) {
+        if (point instanceof City) {
+            return TerminalLogService.COLOR_DEFAULT;
+        }
+
+        else if (point instanceof GasStation) {
+            return TerminalLogService.COLOR_GAS_STATION;
+        }
+
+        else if (point instanceof Hotel) {
+            return TerminalLogService.COLOR_HOTEL;
+        }
+
+        else if (point instanceof Restaurant) {
+            return TerminalLogService.COLOR_RESTAURANT;
+        }
+
+        return TerminalLogService.COLOR_MUTED;
+    }
+
+    private double getTotalMinutes(Edge edge) {
+        LocalDateTime startTime = arrivalTimes.get(edge.getSource());
+        LocalDateTime endTime = arrivalTimes.get(edge.getDestination());
+
+        if (startTime != null && endTime != null && startTime.isBefore(endTime)) {
+            return Duration.between(startTime, endTime).toSeconds() / 60.0;
+        }
+        return 10;
+    }
+
+    /**
+     * The minutes spent at the source of the edge before leaving: the time between the two arrivals, without the drive.
+     * An edge that leaves a RestStation never touches a City, so its driving time has no congestion factor.
+     */
+    private double getStopMinutes(Edge edge) {
+        if (!(edge.getSource() instanceof RestStation)) {
+            return 0;
+        }
+
+        double stopMinutes = getTotalMinutes(edge) - edge.getDrivingTime() * 60;
+        //Less than half a minute is only the rounding of the arrival times
+        return stopMinutes < 0.5 ? 0 : stopMinutes;
+    }
+
+    /**
+     * The fuel level at the end of the edge, before a possible refuel (departureFuel already includes the refuel)
+     */
+    private double getArrivalFuel(Edge edge) {
+        if (edge.getDestination() instanceof GasStation && telemetryPanel != null) {
+            return departureFuel.get(edge.getSource()) - edge.getFuelConsumption(telemetryPanel.getActiveVehicle());
+        }
+        return departureFuel.get(edge.getDestination());
+    }
+
+    /**
+     * Keeps the vehicle in place, while the fuel level goes from the arrival level to the departure level
+     */
+    private Transition createStopAnimation(double stopMinutes, double arrivalFuel, double leavingFuel, double travelledKm) {
+        double pauseSeconds = Math.min(stopMinutes * STOP_SPEED_FACTOR / 1000, STOP_PAUSE_SECONDS);
+
+        return new Transition() {
+            {
+                setCycleDuration(javafx.util.Duration.seconds(pauseSeconds));
+                setInterpolator(Interpolator.LINEAR);
+            }
+
+            @Override
+            protected void interpolate(double progress) {
                 if (telemetryPanel != null) {
-                    telemetryPanel.updateTelemetry(speedKmH, departureFuel.get(sourceMapPoint.getPointOfInterest()));
-                }
-
-                Text sourceLabel = pointLabels.get(sourceMapPoint.getPointOfInterest());
-                if (sourceLabel != null) {
-                    sourceLabel.setVisible(true);
+                    telemetryPanel.updateProgress(arrivalFuel + (leavingFuel - arrivalFuel) * progress, travelledKm);
                 }
 
                 if (terminalLogService != null) {
-                    boolean isCity = sourceMapPoint.getPointOfInterest() instanceof City;
-                    boolean isVirtualPoint = sourceMapPoint.getPointOfInterest() instanceof VirtualPoint;
-                    StringBuilder msg = new StringBuilder();
-                    msg.append("REACHED ").append(sourceMapPoint.getPointOfInterest().getName());
-                    if (!isVirtualPoint) {
-                        msg.append(", ").append(sourceMapPoint.getPointOfInterest().getCountry());
-                    }
-                    String colorHex;
-                    if (isCity) {
-                        colorHex = TerminalLogService.COLOR_DEFAULT;
-                    }
-
-                    else {
-                        colorHex = TerminalLogService.COLOR_MUTED;
-                    }
-                    terminalLogService.logSimulatedEvent(startTime, msg.toString(), colorHex);
+                    terminalLogService.updatePause(progress, (int) (progress * pauseSeconds * SPINNER_FRAMES_PER_SECOND));
                 }
-            });
-        }
+            }
+        };
+    }
+
+    /**
+     * Moves the vehicle along the edge, with the fuel level and the distance following the same progress
+     */
+    private Transition createSegmentAnimation(MapPoint start, MapPoint end, double durationMillis, double startFuel, double endFuel, double startKm, double distanceKm) {
+        return new Transition() {
+            {
+                setCycleDuration(javafx.util.Duration.millis(durationMillis));
+                setInterpolator(Interpolator.LINEAR);
+            }
+
+            @Override
+            protected void interpolate(double progress) {
+                vehicleMarker.setTranslateX(start.getX() + (end.getX() - start.getX()) * progress);
+                vehicleMarker.setTranslateY(start.getY() + (end.getY() - start.getY()) * progress);
+
+                if (telemetryPanel != null) {
+                    telemetryPanel.updateProgress(startFuel + (endFuel - startFuel) * progress, startKm + distanceKm * progress);
+                }
+            }
+        };
     }
 
     public void setAnimation(SequentialTransition fullSimulationSequence, double SIMULATION_SPEED_FACTOR) {
@@ -174,61 +274,80 @@ public class RouteAnimationManager
                 if (telemetryPanel != null) {
                     telemetryPanel.resetTelemetry();
                 }
+
+                if (terminalLogService != null) {
+                    terminalLogService.endPause(false);
+                }
             }
         });
 
+        double travelledKm = 0;
+        double arrivalFuel = edges.isEmpty() ? 0 : departureFuel.get(edges.get(0).getSource());
+
         for (int i = 0; i < edges.size(); i++) {
             Edge edge = edges.get(i);
-            MapPoint sourceMapPoint = mappedPoints.get(i);
-            MapPoint destinationMapPoint = mappedPoints.get(i + 1);
+            PointOfInterest source = edge.getSource();
 
-            LocalDateTime startTime = arrivalTimes.get(edge.getSource());
-            LocalDateTime endTime = arrivalTimes.get(edge.getDestination());
+            double stopMinutes = getStopMinutes(edge);
+            double driveMinutes = Math.max(1, getTotalMinutes(edge) - stopMinutes);
 
-            long durationMinutes;
-            if (startTime != null && endTime != null && startTime.isBefore(endTime)) {
-                durationMinutes = Duration.between(startTime, endTime).toMinutes();
-            }
-            else {
-                durationMinutes = 10;
-            }
+            double pointFuel = arrivalFuel;
+            double leavingFuel = departureFuel.get(source);
+            double speedKmH = edge.getSpeedKmhArrivalTime(arrivalTimes.get(edge.getDestination()));
 
-            if (durationMinutes <= 0) {
-                durationMinutes = 1;
-            }
+            PauseTransition pointReachedAnim = new PauseTransition(javafx.util.Duration.millis(1));
+            pointReachedAnim.setOnFinished(event -> {
+                onPointReached(source, arrivalTimes.get(source), stopMinutes);
 
-            double speedKmH = edge.getSpeedKmhArrivalTime(endTime);
-            PauseTransition pauseLogAnim = new PauseTransition(javafx.util.Duration.millis(1));
-            logNewEdge(pauseLogAnim, startTime, speedKmH, sourceMapPoint);
-            fullSimulationSequence.getChildren().add(pauseLogAnim);
-
-            Path segPath = new Path();
-            segPath.getElements().add(new MoveTo(sourceMapPoint.getX(), sourceMapPoint.getY()));
-            segPath.getElements().add(new LineTo(destinationMapPoint.getX(), destinationMapPoint.getY()));
-
-            PathTransition segmentAnim = new PathTransition();
-            segmentAnim.setDuration(javafx.util.Duration.millis(durationMinutes * SIMULATION_SPEED_FACTOR));
-            segmentAnim.setPath(segPath);
-            segmentAnim.setNode(vehicleMarker);
-
-
-
-            fullSimulationSequence.getChildren().add(segmentAnim);
-
-            fullSimulationSequence.setOnFinished(event -> {
                 if (telemetryPanel != null) {
-                    telemetryPanel.updateTelemetry(0, departureFuel.get(destinationMapPoint.getPointOfInterest()));
-                }
-
-                if (terminalLogService != null && !mappedPoints.isEmpty()) {
-                    MapPoint lastPoint = mappedPoints.get(mappedPoints.size() - 1);
-                    LocalDateTime finalArrivalTime = arrivalTimes.get(lastPoint.getPointOfInterest());
-
-                    terminalLogService.logSimulatedEvent(
-                            finalArrivalTime, "JOURNEY COMPLETED AT " + lastPoint.getPointOfInterest().getName().toUpperCase(), TerminalLogService.COLOR_SUCCESS);
+                    if (stopMinutes > 0) {
+                        telemetryPanel.updateTelemetry(0, pointFuel);
+                    }
+                    else {
+                        telemetryPanel.updateTelemetry(speedKmH, leavingFuel);
+                    }
                 }
             });
+            fullSimulationSequence.getChildren().add(pointReachedAnim);
+
+            if (stopMinutes > 0) {
+                Transition stopAnim = createStopAnimation(stopMinutes, arrivalFuel, leavingFuel, travelledKm);
+                stopAnim.setOnFinished(event -> {
+                    if (terminalLogService != null) {
+                        terminalLogService.endPause(true);
+                    }
+
+                    if (telemetryPanel != null) {
+                        telemetryPanel.updateTelemetry(speedKmH, leavingFuel);
+                    }
+                });
+                fullSimulationSequence.getChildren().add(stopAnim);
+            }
+
+            arrivalFuel = getArrivalFuel(edge);
+            fullSimulationSequence.getChildren().add(createSegmentAnimation(mappedPoints.get(i), mappedPoints.get(i + 1), driveMinutes * SIMULATION_SPEED_FACTOR, leavingFuel, arrivalFuel, travelledKm, edge.getDistanceKm()));
+            travelledKm += edge.getDistanceKm();
         }
+
+        double totalKm = travelledKm;
+        if (telemetryPanel != null) {
+            telemetryPanel.setRouteDistance(totalKm);
+            //After a completed journey, the panel still shows its last values when a new route is set
+            telemetryPanel.resetTelemetry();
+        }
+
+        fullSimulationSequence.setOnFinished(event -> {
+            PointOfInterest lastPoint = mappedPoints.get(mappedPoints.size() - 1).getPointOfInterest();
+
+            if (telemetryPanel != null) {
+                telemetryPanel.updateTelemetry(0, departureFuel.get(lastPoint));
+                telemetryPanel.updateProgress(departureFuel.get(lastPoint), totalKm);
+            }
+
+            if (terminalLogService != null) {
+                terminalLogService.logCriticalEvent(arrivalTimes.get(lastPoint), "JOURNEY COMPLETED AT " + lastPoint.getName().toUpperCase(), TerminalLogService.COLOR_SUCCESS);
+            }
+        });
     }
 
     private void resetPoiLabelsVisibility() {

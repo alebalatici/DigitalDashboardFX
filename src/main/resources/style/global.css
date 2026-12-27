@@ -59,24 +59,41 @@
     -fx-effect: dropshadow(gaussian, #FF0062, 15, 0.5, 0, 0);
 }
 
-.primary-button {
-    -fx-background-color: transparent;
-    -fx-text-fill: #FF0055;
-    -fx-font-size: 40px;
-    -fx-font-weight: bold;
-    -fx-border-color: #FF0055;
-    -fx-border-width: 2px;
-    -fx-border-radius: 8px;
-    -fx-background-radius: 8px;
-    -fx-padding: 20px 50px 20px 50px;
-    -fx-effect: dropshadow(three-pass-box, #000000, 20, 0, 0, 0);
+.title-cursor {
+    -fx-fill: #FF5C92;
 }
 
-.primary-button:hover {
-    -fx-background-color: #FF0055;
-    -fx-text-fill: #000000;
-    -fx-effect: dropshadow(three-pass-box, rgba(255, 255, 255, 0.8), 20, 0, 0, 0);
+.welcome-clock {
+    -fx-font-family: 'Segoe UI Light', 'Segoe UI', sans-serif;
+    -fx-font-size: 46px;
+    -fx-text-fill: #FFE6EE;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.85), 14, 0.35, 0, 0);
+}
+
+.primary-button {
+    -fx-background-color: rgba(10, 2, 7, 0.62);
+    -fx-text-fill: #FFE6EE;
+    -fx-font-family: 'Segoe UI', sans-serif;
+    -fx-font-size: 20px;
+    -fx-font-weight: bold;
+    -fx-border-color: rgba(255, 92, 146, 0.75);
+    -fx-border-width: 1px;
+    -fx-border-radius: 24px;
+    -fx-background-radius: 24px;
+    -fx-padding: 11px 52px 11px 52px;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.7), 16, 0, 0, 0);
+}
+
+.primary-button:hover, .primary-button:focused:hover {
+    -fx-background-color: rgba(255, 0, 85, 0.85);
+    -fx-border-color: #FFB8CF;
+    -fx-text-fill: #FFFFFF;
+    -fx-effect: dropshadow(gaussian, rgba(255, 0, 85, 0.55), 18, 0, 0, 0);
     -fx-cursor: hand;
+}
+
+.primary-button:pressed {
+    -fx-background-color: #C70042;
 }
 
 

@@ -2,6 +2,7 @@ package org.example.gui.views;
 
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.geometry.VPos;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
@@ -18,6 +19,7 @@ import org.example.gui.components.simulation_view_components.RouteMapCanvas;
 import org.example.gui.components.simulation_view_components.TelemetryPanel;
 import org.example.gui.components.simulation_view_components.TerminalLogService;
 import org.example.session.AppSessionNavigation;
+import org.example.session.AppSessionTelemetryPreferences;
 import org.example.gui.utils.ColorUtils;
 import org.example.gui.utils.Initializer;
 
@@ -74,8 +76,8 @@ public class SimulationView extends Pane {
 
         mainPane.getStyleClass().add("root");
 
-        VBox mainContainer = new VBox(20);
-        mainContainer.setPadding(new Insets(25));
+        VBox mainContainer = new VBox(12);
+        mainContainer.setPadding(new Insets(15, 25, 15, 25));
 
         activeVehicle = AppSessionNavigation.getInstance().getActiveVehicle();
         sourceCity = AppSessionNavigation.getInstance().getSourceCity();
@@ -97,14 +99,11 @@ public class SimulationView extends Pane {
         HBox header = initializeHeader();
         GridPane simulationGrid = initializeSimulationGrid();
 
-        mainContainer.getChildren().addAll(header, simulationButtons, simulationGrid);
+        VBox.setVgrow(simulationGrid, Priority.ALWAYS);
 
-        ScrollPane scrollPane = new ScrollPane();
-        scrollPane.setContent(mainContainer);
-        scrollPane.setFitToWidth(true);
-        scrollPane.getStyleClass().add("custom-scroll-pane");
+        mainContainer.getChildren().addAll(header, simulationGrid);
 
-        mainPane.setCenter(scrollPane);
+        mainPane.setCenter(mainContainer);
         this.getChildren().add(mainPane);
 
         computeRoute();
@@ -119,6 +118,7 @@ public class SimulationView extends Pane {
     private HBox initializeHeader() {
         HBox header = new HBox(15);
         header.setAlignment(Pos.CENTER_LEFT);
+        header.setMinHeight(Region.USE_PREF_SIZE);
 
         Button homeButton = new Button("HOME");
         ColorUtils.updateCustomizeButtonColor(homeButton, activeVehicle.getEngineType());
@@ -135,16 +135,18 @@ public class SimulationView extends Pane {
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
-        StringBuilder labelText = new StringBuilder();
+        VBox navigationBox = new VBox(8);
+        navigationBox.setAlignment(Pos.TOP_RIGHT);
+
         String buttonText = "";
         if (sourceCity != null && destinationCity != null && startDateTime != null) {
-            labelText.append("ROUTE: ").append(sourceCity.getName()).append(" -> ").append(destinationCity.getName());
-            labelText.append("\n").append(startDateTime.getDayOfWeek()).append("\n").append(startDateTime.toLocalTime().toString()).append("\n").append(startDateTime.toLocalDate().toString());
+            navigationBox.getChildren().add(initializeRouteChip());
             buttonText = "CHANGE ROUTE";
             simulationButtons.setVisible(true);
             simulationButtons.setManaged(true);
         }
         else {
+            StringBuilder labelText = new StringBuilder();
             if (sourceCity == null) {
                 labelText.append("The source city is missing.\n");
             }
@@ -156,19 +158,17 @@ public class SimulationView extends Pane {
             if (startDateTime == null) {
                 labelText.append("The start date & time are missing.\n");
             }
+            Label missingLabel = new Label(labelText.toString().trim());
+            missingLabel.getStyleClass().addAll("route-chip", "route-chip-text");
+            navigationBox.getChildren().add(missingLabel);
+
             buttonText = "GO TO NAVIGATION SECTION";
             simulationButtons.setVisible(false);
             simulationButtons.setManaged(false);
         }
 
-        Label labelNavigation = new Label(labelText.toString());
         buttonNavigation = new Button(buttonText);
         ColorUtils.updateCustomizeButtonColor(buttonNavigation, activeVehicle.getEngineType());
-        ColorUtils.updateBadgeColor(labelNavigation, activeVehicle.getEngineType(), "badge-bracket", initializer.getIngeritedClasses("badge-bracket"));
-
-        VBox navigationBox = new VBox(8);
-        navigationBox.setAlignment(Pos.TOP_RIGHT);
-        navigationBox.getChildren().addAll(labelNavigation);
 
         buttonNavigation.setOnMouseClicked(e -> {
             if (onNavigationPressed != null) {
@@ -176,14 +176,51 @@ public class SimulationView extends Pane {
             }
         });
 
-        header.getChildren().addAll(homeButton, title, spacer, navigationBox);
+        HBox titleBox = new HBox(15);
+        titleBox.setAlignment(Pos.CENTER_LEFT);
+        titleBox.getChildren().addAll(homeButton, title);
+
+        VBox titleAndButtonsBox = new VBox(8);
+        titleAndButtonsBox.getChildren().addAll(titleBox, simulationButtons);
+
+        header.getChildren().addAll(titleAndButtonsBox, spacer, navigationBox);
         return header;
+    }
+
+    /**
+     * The route, the day with the time and the date, separated by thin lines
+     */
+    private HBox initializeRouteChip() {
+        Label routeLabel = new Label("ROUTE: " + sourceCity.getName() + " → " + destinationCity.getName());
+        ColorUtils.updateBadgeColor(routeLabel, activeVehicle.getEngineType(), "route-chip-name", initializer.getIngeritedClasses("route-chip-name"));
+
+        Label timeLabel = new Label(startDateTime.getDayOfWeek() + " " + startDateTime.toLocalTime());
+        timeLabel.getStyleClass().add("route-chip-text");
+        timeLabel.setMinWidth(Region.USE_PREF_SIZE);
+
+        Label dateLabel = new Label(startDateTime.toLocalDate().toString());
+        dateLabel.getStyleClass().add("route-chip-date");
+        dateLabel.setMinWidth(Region.USE_PREF_SIZE);
+
+        HBox routeChip = new HBox(10);
+        routeChip.setAlignment(Pos.CENTER);
+        routeChip.setMaxWidth(Region.USE_PREF_SIZE);
+        routeChip.getStyleClass().add("route-chip");
+        routeChip.getChildren().addAll(routeLabel, initializeChipSeparator(), timeLabel, initializeChipSeparator(), dateLabel);
+        return routeChip;
+    }
+
+    private Region initializeChipSeparator() {
+        Region separator = new Region();
+        separator.getStyleClass().add("route-chip-separator");
+        return separator;
     }
 
     private GridPane initializeSimulationGrid() {
         GridPane simulationGrid = new GridPane();
-        simulationGrid.setHgap(20);
-        simulationGrid.setVgap(20);
+        simulationGrid.setHgap(15);
+        simulationGrid.setVgap(12);
+        simulationGrid.setMinHeight(0);
 
         ColumnConstraints column1 = new ColumnConstraints();
         column1.setPercentWidth(60);
@@ -191,10 +228,9 @@ public class SimulationView extends Pane {
         column2.setPercentWidth(45);
         simulationGrid.getColumnConstraints().addAll(column1, column2);
 
-        RowConstraints row1 = new RowConstraints();
-        row1.setPercentHeight(55);
-        RowConstraints row2 = new RowConstraints();
-        row2.setPercentHeight(40);
+        //The heights don't depend on the content: a message shown in a panel must not resize the map, because that restarts the simulation
+        RowConstraints row1 = new RowConstraints(0, 380, Double.MAX_VALUE, Priority.ALWAYS, VPos.CENTER, true);
+        RowConstraints row2 = new RowConstraints(290, 300, Double.MAX_VALUE, Priority.ALWAYS, VPos.CENTER, true);
         simulationGrid.getRowConstraints().addAll(row1, row2);
 
         VBox terminalPanel = initializeTerminalPanel();
@@ -225,6 +261,8 @@ public class SimulationView extends Pane {
             terminalLogService.log("ORIGIN: " + sourceCity.getStringSearching().toUpperCase(), TerminalLogService.COLOR_DEFAULT);
             terminalLogService.log("DESTINATION: " + destinationCity.getStringSearching().toUpperCase(), TerminalLogService.COLOR_DEFAULT);
 
+            terminalLogService.log("ROUTING CRITERION: " + AppSessionTelemetryPreferences.getInstance().getRoutingCriterion().name().replace('_', ' '), TerminalLogService.COLOR_DEFAULT);
+
             terminalLogService.log("RUNNING DIJKSTRA...", TerminalLogService.COLOR_INFO);
             longDelay.play();
 
@@ -238,8 +276,8 @@ public class SimulationView extends Pane {
 
             if (pathResult == null || pathResult.getPath() == null || pathResult.getPath().isEmpty()) {
                 String warningMsg = "NO VALID ROUTE FOUND BETWEEN " + sourceCity.getName().toUpperCase() + " AND " + destinationCity.getName().toUpperCase();
-                mapCanvas.showWarningMessage(warningMsg, "TIP: Increase the GRAPH CONECTIVITY RANGE from SIMULATION SETTINGS and click TRY AGAIN", activeVehicle, initializer);
-                terminalLogService.log("ROUTE COMPUTATION FAILED", TerminalLogService.COLOR_ERROR);
+                mapCanvas.showWarningMessage(warningMsg, "TIP: Increase the GRAPH CONECTIVITY RANGE from SIMULATION SETTINGS and click SAVE CHANGES", activeVehicle, initializer);
+                terminalLogService.logCritical("ROUTE COMPUTATION FAILED", TerminalLogService.COLOR_ERROR);
                 refreshButton.setVisible(true);
                 refreshButton.setManaged(true);
                 setSimulationAvailable(false);
@@ -248,7 +286,7 @@ public class SimulationView extends Pane {
                 refreshButton.setManaged(false);
                 setSimulationAvailable(true);
                 mapCanvas.setRoute(pathResult);
-                terminalLogService.log("OPTIMAL PATH FOUND", TerminalLogService.COLOR_SUCCESS);
+                terminalLogService.log("OPTIMAL PATH FOUND", TerminalLogService.COLOR_INFO);
                 shortDelay.play();
                 terminalLogService.log("TOTAL POINTS VISITED: " + pathResult.getPointsOfInterest().size(), TerminalLogService.COLOR_INFO);
                 terminalLogService.log(String.format("TOTAL DISTANCE: %.1f KM", pathResult.getTotalKm()), TerminalLogService.COLOR_INFO);
@@ -269,10 +307,10 @@ public class SimulationView extends Pane {
     }
 
     private VBox initializeMapPanel() {
-        VBox mapPanel = new VBox(15);
+        VBox mapPanel = new VBox(8);
         mapPanel.getStyleClass().add("control-panel");
-        mapPanel.setPadding(new Insets(20));
-        mapPanel.setPrefHeight(340);
+        mapPanel.setPadding(new Insets(12, 20, 12, 20));
+        mapPanel.setMinHeight(0);
 
         Label title = new Label("GEOSPATIAL ROUTE MAP");
         title.getStyleClass().add("card-section-title");
@@ -288,35 +326,41 @@ public class SimulationView extends Pane {
             computeRoute();
         });
 
-        HBox buttonNavigationRefreshBox = new HBox(10);
-        buttonNavigationRefreshBox.setAlignment(Pos.CENTER_LEFT);
-        buttonNavigationRefreshBox.getChildren().addAll(buttonNavigation, refreshButton);
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
 
-        mapPanel.getChildren().addAll(title, mapCanvas, buttonNavigationRefreshBox);
+        HBox titleBox = new HBox(10);
+        titleBox.setAlignment(Pos.CENTER_LEFT);
+        titleBox.getChildren().addAll(title, spacer, refreshButton, buttonNavigation);
+
+        mapPanel.getChildren().addAll(titleBox, mapCanvas);
         return mapPanel;
     }
 
     private VBox initializeControlsPanel() {
-        VBox controlsPanelBox = new VBox(15);
+        VBox controlsPanelBox = new VBox(8);
         controlsPanelBox.getStyleClass().add("control-panel");
-        controlsPanelBox.setPadding(new Insets(20));
+        controlsPanelBox.setPadding(new Insets(12, 20, 12, 20));
+        controlsPanelBox.setMinHeight(0);
 
         Label title = new Label("SIMULATION SETTINGS");
         title.getStyleClass().add("card-section-title");
         title.getStyleClass().add("card-section-title");
 
-        ControlsPanel controlsPanel = new ControlsPanel(initializer, srvPointOfInterest, activeVehicle, onSettingsPressed);
+        ControlsPanel controlsPanel = new ControlsPanel(initializer, srvPointOfInterest, activeVehicle, onSettingsPressed, this::computeRoute);
         HBox vehicleSettingsBox = controlsPanel.initializeCarSettingsEditGroup();
-        VBox graphMaxDistanceBox = controlsPanel.initializeGraphMaxDistanceEditGroup();
+        VBox routingBox = controlsPanel.initializeRoutingEditGroup();
+        routingBox.setSpacing(6);
 
-        controlsPanelBox.getChildren().addAll(title, vehicleSettingsBox, graphMaxDistanceBox);
+        controlsPanelBox.getChildren().addAll(title, vehicleSettingsBox, routingBox);
         return controlsPanelBox;
     }
 
     private VBox initializeTerminalPanel() {
-        VBox terminalPanel = new VBox(10);
+        VBox terminalPanel = new VBox(8);
         terminalPanel.getStyleClass().add("control-panel");
-        terminalPanel.setPadding(new Insets(20));
+        terminalPanel.setPadding(new Insets(12, 20, 12, 20));
+        terminalPanel.setMinHeight(0);
 
         Label title = new Label("SYSTEM LOGS");
         title.getStyleClass().add("card-section-title");
@@ -330,9 +374,8 @@ public class SimulationView extends Pane {
         terminalScrollPane.setFitToHeight(true);
         terminalScrollPane.getStyleClass().add("custom-scroll-pane");
 
-        terminalScrollPane.setMinHeight(180);
-        terminalScrollPane.setPrefHeight(220);
-        terminalScrollPane.setMaxHeight(250);
+        terminalScrollPane.setMinHeight(0);
+        terminalScrollPane.setMaxHeight(Double.MAX_VALUE);
         VBox.setVgrow(terminalScrollPane, Priority.ALWAYS);
 
         terminalLogService = new TerminalLogService(logContainer, terminalScrollPane);

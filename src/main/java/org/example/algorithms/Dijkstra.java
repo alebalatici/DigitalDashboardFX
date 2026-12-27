@@ -2,6 +2,7 @@ package org.example.algorithms;
 
 import org.example.calculations.CalculationsService;
 import org.example.calculations.Edge;
+import org.example.calculations.RoutingCriterion;
 import org.example.calculations.ServiceException;
 import org.example.core.*;
 import org.example.session.AppSessionTelemetryPreferences;
@@ -238,6 +239,11 @@ public class Dijkstra {
                     driveDurationHours = edge.getDrivingTime();
                     fuelNeeded = edge.getFuelConsumption(vehicle);
                     edgeWeight = edge.getWeight();
+                }
+
+                //The stop at the current location is part of the total time, so it counts in the cost of leaving it
+                if (AppSessionTelemetryPreferences.getInstance().getRoutingCriterion() == RoutingCriterion.MIN_TIME) {
+                    edgeWeight += updatedState.minutesStopped / 60;
                 }
 
                 edgeWeight += penalizeEdgeWeight(vehicle, updatedState, neighbour, destination);
