@@ -1,7 +1,10 @@
 package org.example.gui.utils;
 
+import javafx.animation.Animation;
+import javafx.animation.FadeTransition;
 import javafx.animation.KeyFrame;
 import javafx.animation.PauseTransition;
+import javafx.animation.SequentialTransition;
 import javafx.animation.Timeline;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -26,6 +29,11 @@ import java.util.List;
 import java.util.function.Consumer;
 
 public class Initializer {
+    private static final String SUCCESS_STYLE_CLASS = "succesfull-verification";
+    private static final String MESSAGE_ANIMATION_KEY = "message-animation";
+    private static final Duration MESSAGE_VISIBLE_TIME = Duration.millis(1500);
+    private static final Duration MESSAGE_FADE_TIME = Duration.millis(400);
+
     public URL findResource(String path) {
         URL resource = getClass().getResource(path);
         if (resource == null) {
@@ -168,13 +176,37 @@ public class Initializer {
         messageLabel.setVisible(false);
     }
 
+    /**
+     * A success message fades out by itself. An error stays until the next save, so that it can be read.
+     */
     public void showMessageLabel(Label messageLabel, String message, String styleClass) {
+        //A new message cancels the fade-out of the previous one
+        if (messageLabel.getProperties().remove(MESSAGE_ANIMATION_KEY) instanceof Animation previousAnimation) {
+            previousAnimation.stop();
+        }
+
         messageLabel.setText(message);
         messageLabel.setWrapText(true);
-        messageLabel.getStyleClass().removeAll("succesfull-verification", "error-verification");
+        messageLabel.getStyleClass().removeAll(SUCCESS_STYLE_CLASS, "error-verification");
         messageLabel.getStyleClass().add(styleClass);
+        messageLabel.setOpacity(1);
         messageLabel.setVisible(true);
         messageLabel.setManaged(true);
+
+        if (styleClass.equals(SUCCESS_STYLE_CLASS)) {
+            fadeOutMessageLabel(messageLabel);
+        }
+    }
+
+    private void fadeOutMessageLabel(Label messageLabel) {
+        FadeTransition fadeOut = new FadeTransition(MESSAGE_FADE_TIME, messageLabel);
+        fadeOut.setFromValue(1);
+        fadeOut.setToValue(0);
+
+        SequentialTransition animation = new SequentialTransition(new PauseTransition(MESSAGE_VISIBLE_TIME), fadeOut);
+        animation.setOnFinished(event -> initializeMessageLabel(messageLabel));
+        messageLabel.getProperties().put(MESSAGE_ANIMATION_KEY, animation);
+        animation.play();
     }
 
     public VBox initializeFuelStatus(Vehicle activeVehicle, String labelStyleClass) {

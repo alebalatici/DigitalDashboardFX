@@ -42,8 +42,9 @@ public class SettingsView extends BorderPane {
         if (activeVehicle != null) {
             HBox header = initializeHeader();
             VBox activeVehicleCard = initializeActiveVehicleCard();
-            VBox vehicleCustomizeForm = initializeVehicleForm();
-            dynamicContent.getChildren().addAll(header, activeVehicleCard, vehicleCustomizeForm);
+            VBox vehicleSelectionCard = initializeVehicleSelectionCard();
+            VBox vehicleCustomizeForm = customizablePane.initializeCustomizablePane(activeVehicle);
+            dynamicContent.getChildren().addAll(header, activeVehicleCard, vehicleSelectionCard, vehicleCustomizeForm);
         }
     }
 
@@ -77,34 +78,34 @@ public class SettingsView extends BorderPane {
         this.setCenter(centerWrapper);
     }
 
-    private VBox initializeVehicleForm() {
-        VBox vehicleForm = new VBox(20);
-        vehicleForm.getStyleClass().add("control-panel");
-        vehicleForm.setPadding(new Insets(25));
+    /**
+     * The search field is on the left and the drawing of the active vehicle on the right
+     */
+    private VBox initializeVehicleSelectionCard() {
+        VBox selectionCard = new VBox(10);
+        selectionCard.getStyleClass().add("control-panel");
+        selectionCard.setPadding(new Insets(25));
 
-        HBox formHeader = new HBox();
-        formHeader.setAlignment(Pos.CENTER_LEFT);
-
-        Label formTitle = new Label("VEHICLE SELECTION & SETTINGS");
-        formTitle.getStyleClass().add("card-section-title");
-
-        Region spacer = new Region();
-        HBox.setHgrow(spacer, Priority.ALWAYS);
-
-        formHeader.getChildren().addAll(formTitle, spacer);
-
+        Label cardTitle = new Label("VEHICLE SELECTION");
+        cardTitle.getStyleClass().add("card-section-title");
 
         TextField chooseNewVehicle = new TextField();
         AutoCompleteHelper.setupAutoCompleteVehicle(chooseNewVehicle, srvVehicle, selectedVehicle -> {
             AppSessionNavigation.getInstance().setActiveVehicle(selectedVehicle);
             refreshUI();
         });
-        VBox customizePanel = customizablePane.initializeCustomizablePane(activeVehicle);
 
+        VBox chooseBox = initializer.initializeInputGroup(chooseNewVehicle, "CHOOSE A NEW VEHICLE", "Brand, model or release year...");
+        chooseBox.setAlignment(Pos.CENTER_LEFT);
+        chooseBox.setMinWidth(240);
+        chooseBox.setPrefWidth(320);
 
-        VBox chooseBox = initializer.initializeInputGroup(chooseNewVehicle, "CHOOSE A NEW VEHICLE", "Type brand, model or release year (e. g. Porsche)...");
-        vehicleForm.getChildren().addAll(formHeader, chooseBox, customizePanel);
-        return vehicleForm;
+        StackPane vehicleDrawing = new StackPane(generalVehicleInformation.createVehicleLineArt(activeVehicle));
+        HBox.setHgrow(vehicleDrawing, Priority.ALWAYS);
+
+        HBox selectionContent = new HBox(30, chooseBox, vehicleDrawing);
+        selectionCard.getChildren().addAll(cardTitle, selectionContent);
+        return selectionCard;
     }
 
     private VBox initializeTelemetryForm() {

@@ -75,7 +75,6 @@
     -fx-border-width: 1px;
     -fx-border-radius: 8px;
     -fx-background-radius: 8px;
-    -fx-padding: 20px;
     -fx-cursor: hand;
     -fx-effect: dropshadow(three-pass-box, rgba(0, 0, 0, 0.6), 15, 0, 0, 5);
 }
@@ -85,6 +84,19 @@
     -fx-border-color: #FF0055;
     -fx-effect: dropshadow(three-pass-box, rgba(255, 0, 85, 0.5), 18, 0, 0, 0);
     -fx-translate-y: -2px;
+}
+
+.menu-card-content {
+    -fx-padding: 20px;
+}
+
+/* Darker behind the text, a little lighter towards the picture */
+.menu-card-overlay {
+    -fx-background-color: linear-gradient(to bottom right, rgba(0, 0, 0, 0.82) 0%, rgba(0, 0, 0, 0.72) 45%, rgba(0, 0, 0, 0.5) 100%);
+}
+
+.menu-card:hover .menu-card-overlay {
+    -fx-opacity: 0.85;
 }
 
 .module-tag {
@@ -112,7 +124,7 @@
 .menu-card-subtitle {
     -fx-font-family: 'Segoe UI', sans-serif;
     -fx-font-size: 12px;
-    -fx-text-fill: #8A8A9E;
+    -fx-text-fill: #C4C4D2;
 }
 
 .hud-footer {

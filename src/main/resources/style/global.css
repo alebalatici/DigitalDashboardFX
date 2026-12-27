@@ -496,3 +496,28 @@
     -fx-text-fill: #FF9900;
     -fx-effect: dropshadow(three-pass-box, rgba(255, 153, 0, 0.4), 6, 0, 0, 0);
 }
+
+/* The drawings with lines (vehicle, speedometer), in the colors of the engine types */
+.line-art {
+    -fx-fill: transparent;
+    -fx-stroke-width: 2px;
+    -fx-stroke-line-cap: round;
+    -fx-stroke-line-join: round;
+}
+
+.line-art-detail {
+    -fx-stroke-width: 1.2px;
+    -fx-opacity: 0.65;
+}
+
+.line-art-electric {
+    -fx-stroke: #00F0FF;
+}
+
+.line-art-gasoline {
+    -fx-stroke: #00FF66;
+}
+
+.line-art-diesel {
+    -fx-stroke: #FF9900;
+}

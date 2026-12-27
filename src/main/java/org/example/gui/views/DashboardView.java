@@ -1,24 +1,61 @@
 package org.example.gui.views;
 
 import javafx.geometry.Insets;
+import javafx.geometry.Point2D;
 import javafx.geometry.Pos;
+import javafx.geometry.Rectangle2D;
+import javafx.scene.Group;
+import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.SnapshotParameters;
 import javafx.scene.control.Label;
 import javafx.scene.control.Tooltip;
+import javafx.scene.effect.ColorAdjust;
+import javafx.scene.effect.Effect;
+import javafx.scene.effect.GaussianBlur;
+import javafx.scene.image.Image;
 import javafx.scene.layout.*;
+import javafx.scene.paint.Color;
+import javafx.scene.shape.Arc;
+import javafx.scene.shape.Circle;
+import javafx.scene.shape.Line;
+import javafx.scene.shape.Rectangle;
+import javafx.scene.shape.Shape;
+import javafx.scene.shape.StrokeLineCap;
 import javafx.util.Duration;
 import org.example.calculations.CalculationsService;
+import org.example.calculations.Physics;
 import org.example.calculations.PointOfInterestService;
 import org.example.calculations.VehicleService;
 import org.example.core.City;
 import org.example.core.Vehicle;
+import org.example.gui.components.MapComponents;
+import org.example.gui.components.settings_view_components.GeneralVehicleInformationForm;
 import org.example.session.AppSessionNavigation;
 import org.example.gui.utils.ColorUtils;
 import org.example.gui.utils.Initializer;
 
+import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
 
 public class DashboardView extends BorderPane {
+    //The size of the pictures behind the cards; each card scales its picture to cover it
+    private static final double BACKGROUND_WIDTH = 640;
+    private static final double BACKGROUND_HEIGHT = 480;
+    private static final double MAP_BLUR = 8;
+    private static final double DRAWING_BLUR = 5;
+    //The map is a bright filled shape, so it is dimmed more than the drawings with lines
+    private static final ColorAdjust MAP_DIMMING = new ColorAdjust(0, -0.3, -0.45, 0);
+    private static final double CARD_RADIUS = 8;
+    private static final int NEARBY_CITIES = 5;
+
+    //Drawing the map takes a while, so its pictures are kept and only a new journey changes the navigation one
+    private static Image mapBackground;
+    private static Image navigationBackground;
+    private static List<City> navigationBackgroundJourney;
+
+
     private final VehicleService srvVehicle;
     private final PointOfInterestService srvPointOfInterest;
     private final Initializer initializer = new Initializer();
@@ -111,10 +148,10 @@ public class DashboardView extends BorderPane {
         VBox activeVehicleCard = initializeActiveVehiclePanel();
         mainGrid.add(activeVehicleCard, 0, 0, 1, 2);
 
-        VBox routeCard = initializeRouteCard();
-        VBox speedCard = initializeSimulationCard();
-        VBox mapCard = initializeMapCard();
-        VBox settingsCard = initializeSettingsCard();
+        StackPane routeCard = initializeRouteCard();
+        StackPane speedCard = initializeSimulationCard();
+        StackPane mapCard = initializeMapCard();
+        StackPane settingsCard = initializeSettingsCard();
 
         mainGrid.add(routeCard, 1, 0);
         mainGrid.add(speedCard, 1, 1);
@@ -163,9 +200,12 @@ public class DashboardView extends BorderPane {
         return card;
     }
 
-    public VBox createCard(String moduleTag, String titleText, String subtitleText) {
-        VBox card = new VBox(12);
-        card.getStyleClass().add("menu-card");
+    /**
+     * The layers of a card: the blurred picture, the dark overlay, then the text
+     */
+    public StackPane createCard(String moduleTag, String titleText, String subtitleText, Image backgroundImage) {
+        VBox content = new VBox(12);
+        content.getStyleClass().add("menu-card-content");
 
         Label tag = new Label(moduleTag);
         tag.getStyleClass().add("module-tag");
@@ -180,12 +220,141 @@ public class DashboardView extends BorderPane {
         Region spacer = new Region();
         VBox.setVgrow(spacer, Priority.ALWAYS);
 
-        card.getChildren().addAll(tag, title, subtitle, spacer);
+        content.getChildren().addAll(tag, title, subtitle, spacer);
+
+        StackPane card = new StackPane(initializeCardBackground(backgroundImage), content);
+        card.getStyleClass().add("menu-card");
         return card;
     }
 
-    private VBox initializeSettingsCard() {
-        VBox settingsCard = createCard("SYS-02", "SETTINGS", "Select a different vehicle");
+    private StackPane initializeCardBackground(Image backgroundImage) {
+        Region picture = new Region();
+        BackgroundSize cover = new BackgroundSize(BackgroundSize.AUTO, BackgroundSize.AUTO, false, false, false, true);
+        picture.setBackground(new Background(new BackgroundImage(backgroundImage, BackgroundRepeat.NO_REPEAT, BackgroundRepeat.NO_REPEAT, BackgroundPosition.CENTER, cover)));
+
+        Region overlay = new Region();
+        overlay.getStyleClass().add("menu-card-overlay");
+
+        StackPane background = new StackPane(picture, overlay);
+        Rectangle clip = new Rectangle();
+        clip.widthProperty().bind(background.widthProperty());
+        clip.heightProperty().bind(background.heightProperty());
+        clip.setArcWidth(2 * CARD_RADIUS);
+        clip.setArcHeight(2 * CARD_RADIUS);
+        background.setClip(clip);
+        return background;
+    }
+
+    /**
+     * Blurs the drawing once and returns it as a picture, so that nothing is blurred again while the dashboard is displayed
+     */
+    private Image createBlurredPicture(Pane drawing, double blur, Effect colorEffect) {
+        initializer.applyCSS("/style/global.css", drawing);
+        new Scene(drawing, BACKGROUND_WIDTH, BACKGROUND_HEIGHT);
+        GaussianBlur blurEffect = new GaussianBlur(blur);
+        blurEffect.setInput(colorEffect);
+        drawing.setEffect(blurEffect);
+
+        //The blur makes the margins transparent, so they are left out
+        SnapshotParameters parameters = new SnapshotParameters();
+        parameters.setFill(Color.BLACK);
+        parameters.setViewport(new Rectangle2D(2 * blur, 2 * blur, BACKGROUND_WIDTH - 4 * blur, BACKGROUND_HEIGHT - 4 * blur));
+        return drawing.snapshot(parameters, null);
+    }
+
+    /**
+     * MAP shows Europe with the registered cities. NAVIGATION shows the chosen journey, or a few neighbouring cities.
+     */
+    private void updateMapBackgrounds() {
+        List<City> journey = Arrays.asList(sourceCity, destinationCity);
+        if (mapBackground != null && journey.equals(navigationBackgroundJourney)) {
+            return;
+        }
+
+        if (mapBackground == null) {
+            MapComponents map = new MapComponents("map/world.svg");
+            Pane mapPane = map.initializeMapView();
+            mapPane.resize(BACKGROUND_WIDTH, BACKGROUND_HEIGHT);
+            srvPointOfInterest.getOnlyCities().forEach(city -> map.addPin(city, 1));
+            mapBackground = createBlurredPicture(mapPane, MAP_BLUR, MAP_DIMMING);
+        }
+
+        MapComponents map = new MapComponents("map/world.svg");
+        Pane mapPane = map.initializeMapView();
+        mapPane.resize(BACKGROUND_WIDTH, BACKGROUND_HEIGHT);
+        if (sourceCity != null && destinationCity != null) {
+            map.fitToPoints(journey);
+            mapPane.getChildren().add(createJourneyLine(mapPane.getChildren().get(0)));
+            map.setSourceCity(sourceCity);
+            map.setDestinationCity(destinationCity);
+        }
+        else {
+            City firstCity = srvPointOfInterest.getOnlyCities().get(0);
+            List<City> nearbyCities = srvPointOfInterest.getOnlyCities().stream()
+                    .sorted(Comparator.comparingDouble(city -> CalculationsService.HavesineDistance(firstCity, city)))
+                    .limit(NEARBY_CITIES).toList();
+            map.fitToPoints(nearbyCities);
+            nearbyCities.forEach(city -> map.addPin(city, 1.5));
+        }
+        navigationBackground = createBlurredPicture(mapPane, MAP_BLUR, MAP_DIMMING);
+        navigationBackgroundJourney = journey;
+    }
+
+    private Line createJourneyLine(Node mapGroup) {
+        double[] source = Physics.convertToSvg(sourceCity.getX(), sourceCity.getY());
+        double[] destination = Physics.convertToSvg(destinationCity.getX(), destinationCity.getY());
+        Point2D start = mapGroup.localToParent(source[0], source[1]);
+        Point2D end = mapGroup.localToParent(destination[0], destination[1]);
+
+        Line line = new Line(start.getX(), start.getY(), end.getX(), end.getY());
+        line.setStroke(Color.WHITE);
+        line.setStrokeWidth(6);
+        line.setStrokeLineCap(StrokeLineCap.ROUND);
+        return line;
+    }
+
+    /**
+     * SETTINGS shows the active vehicle, in the color of its engine type
+     */
+    private Image createSettingsBackground() {
+        Group lineArt = new GeneralVehicleInformationForm(initializer).createVehicleLineArt(activeVehicle);
+        lineArt.setScaleX(1.25);
+        lineArt.setScaleY(1.25);
+        lineArt.relocate(120, 260);
+        return createBlurredPicture(new Pane(lineArt), DRAWING_BLUR, null);
+    }
+
+    /**
+     * SIMULATION shows a speedometer, in the color of the active vehicle
+     */
+    private Image createSimulationBackground() {
+        double centerX = 370;
+        double centerY = 320;
+
+        Pane drawing = new Pane();
+        Arc scale = new Arc(centerX, centerY, 165, 165, -30, 240);
+        Circle hub = new Circle(centerX, centerY, 14);
+        drawing.getChildren().addAll(scale, hub, createGaugeLine(centerX, centerY, 14, 118, 50));
+        for (int angle = -30; angle <= 210; angle += 20) {
+            drawing.getChildren().add(createGaugeLine(centerX, centerY, 135, 153, angle));
+        }
+
+        for (Node shape : drawing.getChildren()) {
+            GeneralVehicleInformationForm.applyLineArtStyle((Shape) shape, activeVehicle.getEngineType());
+            shape.setStyle("-fx-stroke-width: 6px;");
+        }
+        return createBlurredPicture(drawing, DRAWING_BLUR, null);
+    }
+
+    private Line createGaugeLine(double centerX, double centerY, double startRadius, double endRadius, double angle) {
+        double x = Math.cos(Math.toRadians(angle));
+        double y = -Math.sin(Math.toRadians(angle));
+        return new Line(centerX + startRadius * x, centerY + startRadius * y, centerX + endRadius * x, centerY + endRadius * y);
+    }
+
+
+    private StackPane initializeSettingsCard() {
+        StackPane settingsCard = createCard("SYS-02", "SETTINGS", "Select a different vehicle", createSettingsBackground());
         settingsCard.setOnMouseClicked(event -> {
             var currentScene = settingsCard.getScene();
             navigateToSettings(currentScene);
@@ -194,8 +363,8 @@ public class DashboardView extends BorderPane {
         return settingsCard;
     }
 
-    private VBox initializeMapCard() {
-        VBox mapCard = createCard("MAP-04", "MAP", "Explore all registered cities and points of interest");
+    private StackPane initializeMapCard() {
+        StackPane mapCard = createCard("MAP-04", "MAP", "Explore all registered cities and points of interest", mapBackground);
 
         mapCard.setOnMouseClicked(event -> {
             var currentScene = mapCard.getScene();
@@ -208,8 +377,8 @@ public class DashboardView extends BorderPane {
         return mapCard;
     }
 
-    private VBox initializeSimulationCard() {
-        VBox simulationCard = createCard("SYS-03", "SIMULATION", "Start the simulation");
+    private StackPane initializeSimulationCard() {
+        StackPane simulationCard = createCard("SYS-03", "SIMULATION", "Start the simulation", createSimulationBackground());
 
         simulationCard.setOnMouseClicked(event -> {
             navigateToSimulation(simulationCard.getScene());
@@ -217,9 +386,10 @@ public class DashboardView extends BorderPane {
         return simulationCard;
     }
 
-    private VBox initializeRouteCard() {
+    private StackPane initializeRouteCard() {
         this.sourceCity = AppSessionNavigation.getInstance().getSourceCity();
         this.destinationCity = AppSessionNavigation.getInstance().getDestinationCity();
+        updateMapBackgrounds();
 
         String subtitleText = "";
         if (sourceCity != null && destinationCity != null) {
@@ -230,7 +400,7 @@ public class DashboardView extends BorderPane {
             subtitleText = "Begin a journey";
         }
 
-        VBox routeCard = createCard("NAV-01", "NAVIGATION", subtitleText);
+        StackPane routeCard = createCard("NAV-01", "NAVIGATION", subtitleText, navigationBackground);
 
         routeCard.setOnMouseClicked(event -> {
             navigateToNavigation(routeCard.getScene());

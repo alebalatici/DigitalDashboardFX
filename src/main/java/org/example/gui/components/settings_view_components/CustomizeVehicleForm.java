@@ -2,6 +2,7 @@ package org.example.gui.components.settings_view_components;
 
 import javafx.animation.FadeTransition;
 import javafx.geometry.Insets;
+import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -17,6 +18,8 @@ import org.example.core.Vehicle;
 import org.example.gui.utils.ColorUtils;
 import org.example.gui.utils.Initializer;
 import org.example.utils.StringUtils;
+
+import java.util.List;
 
 public class CustomizeVehicleForm {
     private final Initializer initializer;
@@ -56,12 +59,15 @@ public class CustomizeVehicleForm {
     }
 
     private VBox createAdvancedCustomizePanel(Vehicle activeVehicle) {
-        VBox customPanel = new VBox(15);
-        customPanel.setPadding(new Insets(15));
-        customPanel.getStyleClass().add("custom-panel");
+        VBox customPanel = new VBox(20);
 
         VBox firstEditGroup = initializeFirstEditGroup(activeVehicle);
         VBox secondEditGroup = initializeSecondEditGroup(activeVehicle);
+
+        for (VBox editGroup : List.of(firstEditGroup, secondEditGroup)) {
+            editGroup.getStyleClass().add("control-panel");
+            editGroup.setPadding(new Insets(25));
+        }
 
         customPanel.getChildren().addAll(firstEditGroup, secondEditGroup);
         return customPanel;
@@ -87,6 +93,7 @@ public class CustomizeVehicleForm {
 
         HBox saveBox = new HBox(10);
         saveBox.setPadding(new Insets(15));
+        saveBox.setAlignment(Pos.CENTER_LEFT);
 
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
@@ -194,6 +201,7 @@ public class CustomizeVehicleForm {
 
         HBox saveChangesBox = new HBox(10);
         saveChangesBox.setPadding(new Insets(15));
+        saveChangesBox.setAlignment(Pos.CENTER_LEFT);
 
         Label saveLabel = new Label();
         initializer.initializeMessageLabel(saveLabel);
