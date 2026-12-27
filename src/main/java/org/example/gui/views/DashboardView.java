@@ -242,8 +242,7 @@ public class DashboardView extends BorderPane {
         NavigationView navigationView = new NavigationView(
                 srvVehicle,
                 srvPointOfInterest,
-                () -> currentScene.setRoot(new DashboardView(srvVehicle, srvPointOfInterest)),
-                () -> navigateToSimulation(currentScene)
+                () -> currentScene.setRoot(new DashboardView(srvVehicle, srvPointOfInterest))
         );
         currentScene.setRoot(navigationView);
     }
@@ -251,8 +250,7 @@ public class DashboardView extends BorderPane {
     private void navigateToSimulation(Scene currentScene) {
         SimulationView simulationView = new SimulationView(srvVehicle, srvPointOfInterest,
                 () -> currentScene.setRoot(new DashboardView(srvVehicle, srvPointOfInterest)),
-                () -> navigateToNavigation(currentScene),
-                () -> navigateToSettings(currentScene)
+                () -> navigateToNavigation(currentScene)
         );
         currentScene.setRoot(simulationView);
     }

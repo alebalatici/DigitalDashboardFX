@@ -1,22 +1,27 @@
 package org.example.gui.views;
 
-import javafx.event.Event;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
-import javafx.scene.shape.Rectangle;
-import org.example.calculations.Physics;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
 import org.example.calculations.PointOfInterestService;
-
-import javafx.scene.control.Button;
-import org.example.core.*;
+import org.example.core.PointOfInterest;
+import org.example.core.Vehicle;
 import org.example.gui.components.MapComponents;
-import org.example.session.AppSessionNavigation;
 import org.example.gui.utils.ColorUtils;
+import org.example.session.AppSessionNavigation;
+
+import java.util.List;
 
 public class MapView extends BorderPane {
+    private static final double PIN_SIZE = 1.0;
+    private static final double SHOW_ALL_PIN_SIZE = 0.7;
+
     private final PointOfInterestService srvPointOfInterest;
     private final Runnable onHomePressed;
 
@@ -30,30 +35,22 @@ public class MapView extends BorderPane {
 
     private void initializeMapViewComponents() {
         this.getStyleClass().add("root");
-
         mapComponent = new MapComponents("map/world.svg");
-        Pane mapPane = mapComponent.initializeMapView(-300, 200);
 
-        Rectangle clip = new Rectangle();
-        clip.widthProperty().bind(mapPane.widthProperty());
-        clip.heightProperty().bind(mapPane.heightProperty());
-        mapPane.setClip(clip);
+        Pane mapPane = mapComponent.initializeMapView();
+        HBox header = initializeHeader();
+        HBox filterBar = initializeFilterBar();
+        mapComponent.setTopOverlay(header);
+        mapComponent.setBottomOverlay(filterBar);
 
-        HBox menuBox = initializeBottom();
-        menuBox.setOnScroll(Event::consume);
-
-        this.setBottom(menuBox);
-        this.setCenter(mapPane);
+        //The header and the filters are over the map, which fills the whole screen
+        StackPane.setAlignment(header, Pos.TOP_CENTER);
+        StackPane.setAlignment(filterBar, Pos.BOTTOM_CENTER);
+        this.setCenter(new StackPane(mapPane, header, filterBar));
     }
 
-    private HBox initializeBottom() {
-        HBox bottom = new HBox();
-        bottom.setSpacing(10);
-        bottom.setAlignment(Pos.CENTER);
-        bottom.setPadding(new Insets(10, 10, 30, 10));
-
+    private HBox initializeHeader() {
         Button homeButton = new Button("HOME");
-
         Vehicle activeVehicle = AppSessionNavigation.getInstance().getActiveVehicle();
         ColorUtils.updateCustomizeButtonColor(homeButton, activeVehicle.getEngineType());
         homeButton.setOnAction(e -> {
@@ -62,73 +59,55 @@ public class MapView extends BorderPane {
             }
         });
 
-        Button filterCitiesButton = new Button("CITIES");
-        filterCitiesButton.getStyleClass().add("map-filter-button");
-        filterCitiesButton.setOnAction(e -> {
-            mapComponent.clearActivePins();
-            showCities(4);
-        });
+        Label title = new Label("MAP");
+        title.getStyleClass().add("navigation-system-title");
 
-        Button filterGasStationsButton = new Button("GAS STATIONS");
-        filterGasStationsButton.getStyleClass().add("map-filter-button");
-        filterGasStationsButton.setOnAction(e -> {
-            mapComponent.clearActivePins();
-            showGasStations(4);
-        });
-
-        Button filterHotelsButton = new Button("HOTELS");
-        filterHotelsButton.getStyleClass().add("map-filter-button");
-        filterHotelsButton.setOnAction(e -> {
-            mapComponent.clearActivePins();
-            showHotels(4);
-        });
-
-        Button filterRestaurantsButton = new Button("RESTAURANTS");
-        filterRestaurantsButton.getStyleClass().add("map-filter-button");
-        filterRestaurantsButton.setOnAction(e -> {
-            mapComponent.clearActivePins();
-            showRestaurants(4);
-        });
-
-        Button showAll = new Button("SHOW ALL");
-        showAll.getStyleClass().add("map-filter-button");
-        showAll.setOnAction(e -> {
-            mapComponent.clearActivePins();
-            showCities(2);
-            showGasStations(2);
-            showHotels(2);
-            showRestaurants(2);
-        });
-
-        bottom.getChildren().addAll(homeButton, filterCitiesButton, filterGasStationsButton, filterHotelsButton, filterRestaurantsButton, showAll);
-        return bottom;
+        HBox header = new HBox(15, homeButton, title);
+        header.setAlignment(Pos.CENTER_LEFT);
+        header.setPadding(new Insets(25, 25, 15, 25));
+        header.setMaxHeight(Region.USE_PREF_SIZE);
+        header.getStyleClass().add("map-overlay-panel");
+        return header;
     }
 
-    private void showCities(double widthAndHeight) {
-        for (City city : srvPointOfInterest.getOnlyCities()) {
-            double[] coordinates = Physics.convertToSvg(city.getX(), city.getY());
-            mapComponent.addPinImagePointOfInterest(coordinates[0], coordinates[1], city, "map/city.png", widthAndHeight);
-        }
+    private HBox initializeFilterBar() {
+        HBox filterBar = new HBox(10);
+        filterBar.setAlignment(Pos.CENTER);
+        filterBar.setPadding(new Insets(15, 10, 25, 10));
+        filterBar.setMaxHeight(Region.USE_PREF_SIZE);
+        filterBar.getStyleClass().add("map-overlay-panel");
+
+        filterBar.getChildren().addAll(
+                createFilterButton("CITIES", () -> showPins(srvPointOfInterest.getOnlyCities(), PIN_SIZE)),
+                createFilterButton("GAS STATIONS", () -> showPins(srvPointOfInterest.getOnlyGasStations(), PIN_SIZE)),
+                createFilterButton("HOTELS", () -> showPins(srvPointOfInterest.getOnlyHotels(), PIN_SIZE)),
+                createFilterButton("RESTAURANTS", () -> showPins(srvPointOfInterest.getOnlyRestaurants(), PIN_SIZE)),
+                createFilterButton("SHOW ALL", this::showAllPins)
+        );
+        return filterBar;
     }
 
-    private void showGasStations(double widthAndHeight) {
-        for (GasStation station : srvPointOfInterest.getOnlyGasStations()) {
-            double[] coordinates = Physics.convertToSvg(station.getX(), station.getY());
-            mapComponent.addPinImagePointOfInterest(coordinates[0], coordinates[1], station, "map/gas_station.png", widthAndHeight);
-        }
+    private Button createFilterButton(String text, Runnable showPins) {
+        Button filterButton = new Button(text);
+        filterButton.getStyleClass().add("map-filter-button");
+        filterButton.setOnAction(e -> {
+            mapComponent.clearActivePins();
+            showPins.run();
+        });
+        return filterButton;
     }
 
-    private void showHotels(double widthAndHeight) {
-        for (Hotel hotel : srvPointOfInterest.getOnlyHotels()) {
-            double[] coordinates = Physics.convertToSvg(hotel.getX(), hotel.getY());
-            mapComponent.addPinImagePointOfInterest(coordinates[0], coordinates[1], hotel, "map/hotel.png", widthAndHeight);
-        }
+    private void showAllPins() {
+        showPins(srvPointOfInterest.getOnlyGasStations(), SHOW_ALL_PIN_SIZE);
+        showPins(srvPointOfInterest.getOnlyHotels(), SHOW_ALL_PIN_SIZE);
+        showPins(srvPointOfInterest.getOnlyRestaurants(), SHOW_ALL_PIN_SIZE);
+        //The cities are the last, so that they are above the other pins
+        showPins(srvPointOfInterest.getOnlyCities(), SHOW_ALL_PIN_SIZE);
     }
 
-    private void showRestaurants(double widthAndHeight) {
-        for (Restaurant restaurant : srvPointOfInterest.getOnlyRestaurants()) {
-            double[] coordinates = Physics.convertToSvg(restaurant.getX(), restaurant.getY());
-            mapComponent.addPinImagePointOfInterest(coordinates[0], coordinates[1], restaurant, "map/restaurant.png", widthAndHeight);
+    private void showPins(List<? extends PointOfInterest> points, double size) {
+        for (PointOfInterest point : points) {
+            mapComponent.addPin(point, size);
         }
     }
 }

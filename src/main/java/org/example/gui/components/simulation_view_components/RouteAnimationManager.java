@@ -70,7 +70,7 @@ public class RouteAnimationManager
         }
     }
 
-    private String getTrafficColor(double trafficFactor) {
+    public static String getTrafficColor(double trafficFactor) {
         if (trafficFactor <= 1.15) {
             return "#00FF66";
         }
@@ -183,7 +183,7 @@ public class RouteAnimationManager
         return TerminalLogService.COLOR_MUTED;
     }
 
-    private double getTotalMinutes(Edge edge) {
+    private static double getTotalMinutes(Edge edge, Map<PointOfInterest, LocalDateTime> arrivalTimes) {
         LocalDateTime startTime = arrivalTimes.get(edge.getSource());
         LocalDateTime endTime = arrivalTimes.get(edge.getDestination());
 
@@ -197,12 +197,12 @@ public class RouteAnimationManager
      * The minutes spent at the source of the edge before leaving: the time between the two arrivals, without the drive.
      * An edge that leaves a RestStation never touches a City, so its driving time has no congestion factor.
      */
-    private double getStopMinutes(Edge edge) {
+    public static double getStopMinutes(Edge edge, Map<PointOfInterest, LocalDateTime> arrivalTimes) {
         if (!(edge.getSource() instanceof RestStation)) {
             return 0;
         }
 
-        double stopMinutes = getTotalMinutes(edge) - edge.getDrivingTime() * 60;
+        double stopMinutes = getTotalMinutes(edge, arrivalTimes) - edge.getDrivingTime() * 60;
         //Less than half a minute is only the rounding of the arrival times
         return stopMinutes < 0.5 ? 0 : stopMinutes;
     }
@@ -288,8 +288,8 @@ public class RouteAnimationManager
             Edge edge = edges.get(i);
             PointOfInterest source = edge.getSource();
 
-            double stopMinutes = getStopMinutes(edge);
-            double driveMinutes = Math.max(1, getTotalMinutes(edge) - stopMinutes);
+            double stopMinutes = getStopMinutes(edge, arrivalTimes);
+            double driveMinutes = Math.max(1, getTotalMinutes(edge, arrivalTimes) - stopMinutes);
 
             double pointFuel = arrivalFuel;
             double leavingFuel = departureFuel.get(source);

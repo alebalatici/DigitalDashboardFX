@@ -78,7 +78,13 @@
     -fx-background-color: #FF0055;
 }
 
+/* The grid is the background of the hovered and focused days, which are semi-transparent */
+.date-picker-popup .calendar-grid {
+    -fx-background-color: #1e1e2d;
+}
+
 .date-picker-popup .day-name-cell {
+    -fx-background-color: #12131c;
     -fx-text-fill: #8a8a9e;
     -fx-font-size: 11px;
     -fx-font-weight: bold;
@@ -121,9 +127,9 @@
 
 .date-picker-popup .today {
     -fx-background-color: #12131c;
-    -fx-border-color: #FF0055 !important;
+    -fx-border-color: #FF5C92 !important;
     -fx-border-radius: 3px;
-    -fx-text-fill: #000000 !important;
+    -fx-text-fill: #FFFFFF !important;
     -fx-font-weight: bold;
 }
 
@@ -135,4 +141,227 @@
 
 .date-picker-popup .day-cell:focused {
     -fx-background-color: rgba(255, 0, 85, 0.15);
+}
+
+/* The simulation settings from the left panel */
+
+.custom-scroll-pane {
+    -fx-background-color: transparent;
+    -fx-background: transparent;
+    -fx-border-color: transparent;
+}
+
+.custom-scroll-pane > .viewport {
+    -fx-background-color: transparent;
+}
+
+.custom-scroll-pane .scroll-bar:vertical {
+    -fx-background-color: #12131c;
+    -fx-pref-width: 8px;
+}
+
+.custom-scroll-pane .scroll-bar:vertical .thumb {
+    -fx-background-color: #FF0055;
+    -fx-background-radius: 4px;
+    -fx-effect: dropshadow(three-pass-box, rgba(255, 0, 85, 0.6), 5, 0, 0, 0);
+}
+
+.custom-scroll-pane .scroll-bar:vertical .track,
+.custom-scroll-pane .scroll-bar:vertical .increment-button,
+.custom-scroll-pane .scroll-bar:vertical .decrement-button {
+    -fx-background-color: transparent;
+}
+
+.custom-combo-box {
+    -fx-background-color: #1e1e2d;
+    -fx-border-color: #FF0055;
+    -fx-border-radius: 5px;
+    -fx-background-radius: 5px;
+    -fx-text-fill: #FFFFFF;
+}
+
+.custom-combo-box .label {
+    -fx-text-fill: #FFFFFF;
+    -fx-font-weight: bold;
+}
+
+.custom-combo-box .arrow-button .arrow {
+    -fx-background-color: #FF0055;
+}
+
+.custom-combo-box .list-cell {
+    -fx-background-color: transparent;
+    -fx-text-fill: #FFFFFF;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+}
+
+.custom-combo-box .combo-box-popup .list-view {
+    -fx-background-color: #12131c;
+    -fx-border-color: #FF0055;
+    -fx-border-width: 1px;
+}
+
+.custom-combo-box .combo-box-popup .list-cell:filled:hover {
+    -fx-background-color: rgba(255, 0, 85, 0.35);
+}
+
+.custom-edit-group {
+    -fx-background-color: rgba(255, 255, 255, 0.02);
+    -fx-border-color: rgba(255, 0, 85, 0.2);
+    -fx-border-width: 0 0 1px 0;
+    -fx-padding: 8px 12px;
+    -fx-background-radius: 4px;
+}
+
+.custom-edit-group:hover {
+    -fx-background-color: rgba(255, 0, 85, 0.05);
+}
+
+.edit-group-label {
+    -fx-text-fill: #E0E0E0;
+    -fx-font-family: 'Segoe UI', monospace;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+}
+
+.edit-group-field {
+    -fx-background-color: #0d0e15;
+    -fx-border-color: #333448;
+    -fx-border-width: 1.5px;
+    -fx-border-radius: 5px;
+    -fx-background-radius: 5px;
+    -fx-text-fill: #FFFFFF;
+    -fx-font-family: 'Consolas', monospace;
+
+    -fx-font-size: 13px;
+    -fx-padding: 8px;
+    -fx-min-height: 35px;
+    -fx-pref-height: 35px;
+
+    -fx-min-width: 130px;
+    -fx-pref-width: 130px;
+}
+
+.edit-group-field:focused {
+    -fx-border-color: #FF0055;
+    -fx-effect: dropshadow(three-pass-box, rgba(255, 0, 85, 0.4), 6, 0, 0, 0);
+}
+
+.edit-group-field.input-error {
+    -fx-border-color: #FF2A6D !important;
+    -fx-effect: dropshadow(three-pass-box, rgba(255, 42, 109, 0.8), 8, 0, 0, 0) !important;
+}
+
+.edit-group-error {
+    -fx-text-fill: #FF2A6D;
+    -fx-font-family: 'Segoe UI', sans-serif;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-effect: dropshadow(three-pass-box, rgba(255, 42, 109, 0.6), 4, 0, 0, 0);
+}
+
+.save-message {
+    -fx-font-size: 11px;
+}
+
+.error-verification {
+    -fx-text-fill: #FF0000;
+    -fx-font-family: 'Segoe UI', sans-serif;
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+    -fx-effect: dropshadow(three-pass-box, #D10000, 4, 0, 0, 0);
+}
+
+.succesfull-verification {
+    -fx-text-fill: #00FF66;
+    -fx-font-family: 'Segoe UI', sans-serif;
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+    -fx-effect: dropshadow(three-pass-box, rgba(0, 255, 102, 0.8), 4, 0, 0, 0);
+}
+
+/* The panel with the routes, over the map */
+
+.routes-panel {
+    -fx-background-color: rgba(10, 10, 16, 0.72);
+    -fx-border-color: rgba(255, 0, 85, 0.3);
+    -fx-border-width: 1px 0 0 0;
+}
+
+.routes-message, .routes-warning {
+    -fx-font-family: 'Segoe UI', sans-serif;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+}
+
+.routes-message {
+    -fx-text-fill: #E0E0E0;
+}
+
+.routes-warning {
+    -fx-text-fill: #FF9900;
+}
+
+.route-card {
+    -fx-background-color: rgba(10, 10, 16, 0.45);
+    -fx-background-radius: 8px;
+    -fx-border-color: rgba(255, 255, 255, 0.22);
+    -fx-border-width: 1px;
+    -fx-border-radius: 8px;
+    -fx-padding: 9px 14px;
+    -fx-cursor: hand;
+}
+
+.route-card:hover, .route-card:focused {
+    -fx-border-color: #FF5C92;
+}
+
+.route-card:active {
+    -fx-background-color: rgba(255, 0, 85, 0.22);
+    -fx-border-color: #FF0055;
+}
+
+.route-card:disabled {
+    -fx-opacity: 0.7;
+}
+
+.route-card:disabled .label {
+    -fx-opacity: 1;
+}
+
+.route-card-title {
+    -fx-text-fill: #FFB8CF;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+}
+
+.route-card-value {
+    -fx-text-fill: #FFFFFF;
+    -fx-font-family: 'Segoe UI', sans-serif;
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+}
+
+.route-card-details {
+    -fx-text-fill: #D0D3DE;
+    -fx-font-size: 11px;
+}
+
+.route-card-badge {
+    -fx-text-fill: #FFD67A;
+    -fx-font-weight: bold;
+}
+
+.route-city-label {
+    -fx-fill: #FFFFFF;
+    -fx-font-family: 'Segoe UI', sans-serif;
+    -fx-font-weight: bold;
+    -fx-font-size: 12px;
+    -fx-effect: dropshadow(gaussian, #000000, 5, 0.75, 0, 0);
+}
+
+/* The left panel is narrower than the header of the other screens */
+.navigation-system-title {
+    -fx-font-size: 18px;
 }

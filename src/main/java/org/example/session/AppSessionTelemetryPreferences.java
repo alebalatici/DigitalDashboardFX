@@ -9,7 +9,7 @@ public class AppSessionTelemetryPreferences {
     private DistancePreference distancePreference = DistancePreference.MEDIUM;
     private double customMinSpeed = 50.0;
     private double customMaxSpeed = 100.0;
-    private RoutingCriterion routingCriterion = RoutingCriterion.MIN_DISTANCE;
+    private RoutingCriterion routingCriterion = RoutingCriterion.MIN_TIME;
 
     private double maxDriveHoursBeforeRest = 4.0;
     private double maxDriveHoursBeforeHotel = 12.5;
