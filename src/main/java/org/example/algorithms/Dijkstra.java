@@ -27,7 +27,7 @@ public class Dijkstra {
         double minutesStopped = 0.0;
 
         if (current instanceof GasStation) {
-            double minFuelThreshold = vehicle.getFuelCapacity() * 0.30;
+            double minFuelThreshold = vehicle.getUsableCapacity() * 0.30;
             boolean isElectric = vehicle.getEngineType() == Vehicle.EngineType.ELECTRIC;
 
             if (differenceRest <= 0) {
@@ -42,7 +42,7 @@ public class Dijkstra {
                     if (isElectric) {
                         minutesStopped += CalculationsService.getTotalMinutesForCharging(fuel, (GasStation) current, vehicle);
                     }
-                    fuel = vehicle.getFuelCapacity();
+                    fuel = vehicle.getUsableCapacity();
                 }
             }
         }
@@ -141,7 +141,7 @@ public class Dijkstra {
     }
 
     public static double penalizeEdgeWeight(Vehicle vehicle, JourneyState currentState, PointOfInterest neighbour, PointOfInterest destination) {
-        double fuelRatio = currentState.fuelLiters / vehicle.getFuelCapacity();
+        double fuelRatio = currentState.fuelLiters / vehicle.getUsableCapacity();
         double totalPenalization = 0.0;
 
         if (fuelRatio < 0.30 && !neighbour.equals(destination)) {
@@ -188,7 +188,7 @@ public class Dijkstra {
 
         PriorityQueue<JourneyState> priorityQueue = new PriorityQueue<>();
 
-        JourneyState startState = new JourneyState(start, 0.0, 0.0, 0.0, vehicle.getCurrentFuel());
+        JourneyState startState = new JourneyState(start, 0.0, 0.0, 0.0, vehicle.getUsableFuel());
         startState.arrivalTime = startDateTime;
         startState.departureFuel = startState.fuelLiters;
         priorityQueue.add(startState);

@@ -170,6 +170,30 @@
     -fx-font-weight: bold;
 }
 
+.custom-combo-box .list-cell {
+    -fx-background-color: transparent;
+    -fx-text-fill: #B9BCC8;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+}
+
+.custom-combo-box .combo-box-popup .list-view {
+    -fx-background-color: #12131c;
+    -fx-border-color: #FF0055;
+    -fx-border-width: 1px;
+}
+
+.custom-combo-box .combo-box-popup .list-cell:filled:selected {
+    -fx-background-color: #FF0055, #3A0F22;
+    -fx-background-insets: 0, 0 0 0 3px;
+    -fx-text-fill: #FFB8CF;
+}
+
+.custom-combo-box .combo-box-popup .list-cell:filled:hover {
+    -fx-background-color: rgba(255, 0, 85, 0.35);
+    -fx-background-insets: 0;
+}
+
 .custom-combo-box .arrow-button .arrow {
     -fx-background-color: #FF0055;
 }
@@ -258,6 +282,13 @@
     -fx-font-weight: bold;
 }
 
+.parameter-value {
+    -fx-text-fill: #FFFFFF;
+    -fx-font-family: 'Consolas', monospace;
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+}
+
 .edit-group-field {
     -fx-background-color: #0d0e15;
     -fx-border-color: #333448;
@@ -322,6 +353,15 @@
     -fx-font-family: 'Segoe UI', sans-serif;
     -fx-font-size: 11px;
     -fx-font-weight: bold;
+}
+
+.status-inactive {
+    -fx-text-fill: #8a8a9e;
+}
+
+/* Lighter than the other tracks, because a disabled control is drawn with a reduced opacity */
+.inactive-group .slider .track {
+    -fx-background-color: #55556e;
 }
 
 .status-excellent {

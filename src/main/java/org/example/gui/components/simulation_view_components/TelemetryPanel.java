@@ -7,6 +7,7 @@ import javafx.scene.control.ProgressBar;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
+import org.example.calculations.EnergyModel;
 import org.example.core.Vehicle;
 import org.example.gui.utils.ColorUtils;
 import org.example.gui.utils.Initializer;
@@ -134,8 +135,8 @@ public class TelemetryPanel {
         if (speedKmH <= 0) {
             rpmValueLabel.setText("0");
         } else if (activeVehicle.getEngineType() == Vehicle.EngineType.ELECTRIC) {
-            // Pentru mașini electrice: putere instantanee în kW
-            int kw = (int) (speedKmH * 0.85 + (Math.random() * 5));
+            //The average power: the energy for 100 km, used at this speed
+            int kw = (int) Math.round(EnergyModel.getConsumptionPer100Km(activeVehicle, speedKmH) * speedKmH / 100);
             rpmValueLabel.setText(String.valueOf(kw));
         } else {
             // Pentru motoare termice: simulează plaja de RPM (1200 - 3500)
@@ -166,7 +167,7 @@ public class TelemetryPanel {
 
     private void updateFuelLevel(double currentFuelLiters) {
         // Actualizare Combustibil / Baterie
-        double ratio = Math.max(0.0, Math.min(1.0, currentFuelLiters / activeVehicle.getFuelCapacity()));
+        double ratio = Math.max(0.0, Math.min(1.0, currentFuelLiters / activeVehicle.getUsableCapacity()));
         int percentage = (int) Math.floor(ratio * 100);
 
         fuelLabel.setText(fuelLabelTitle + " (" + percentage + "%)");
@@ -176,7 +177,7 @@ public class TelemetryPanel {
     public void resetTelemetry() {
         speedValueLabel.setText("0");
         rpmValueLabel.setText("0");
-        updateTelemetry(0, activeVehicle.getCurrentFuel());
+        updateTelemetry(0, activeVehicle.getUsableFuel());
         updateDistance(0);
     }
 }

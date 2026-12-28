@@ -45,6 +45,10 @@ public class VehicleValidator {
             errors += "Current fuel must be less or equal to the vehicle's fuel capacity.\n";
         }
 
+        if (!(vehicle.getBatteryHealth() >= Vehicle.MIN_BATTERY_HEALTH && vehicle.getBatteryHealth() <= Vehicle.MAX_BATTERY_HEALTH)) {
+            errors += "Battery health must be between 50 and 100.\n";
+        }
+
         if (!errors.isEmpty()) {
             throw new ValidationException(errors);
         }

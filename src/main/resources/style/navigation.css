@@ -181,7 +181,7 @@
 }
 
 .custom-combo-box .label {
-    -fx-text-fill: #FFFFFF;
+    -fx-text-fill: #B9BCC8;
     -fx-font-weight: bold;
 }
 
@@ -191,7 +191,7 @@
 
 .custom-combo-box .list-cell {
     -fx-background-color: transparent;
-    -fx-text-fill: #FFFFFF;
+    -fx-text-fill: #B9BCC8;
     -fx-font-size: 13px;
     -fx-font-weight: bold;
 }
@@ -202,8 +202,15 @@
     -fx-border-width: 1px;
 }
 
+.custom-combo-box .combo-box-popup .list-cell:filled:selected {
+    -fx-background-color: #FF0055, #3A0F22;
+    -fx-background-insets: 0, 0 0 0 3px;
+    -fx-text-fill: #FFB8CF;
+}
+
 .custom-combo-box .combo-box-popup .list-cell:filled:hover {
     -fx-background-color: rgba(255, 0, 85, 0.35);
+    -fx-background-insets: 0;
 }
 
 .custom-edit-group {

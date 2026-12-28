@@ -52,6 +52,7 @@ public class MapView extends BorderPane {
     private HBox initializeHeader() {
         Button homeButton = new Button("HOME");
         Vehicle activeVehicle = AppSessionNavigation.getInstance().getActiveVehicle();
+        homeButton.getStyleClass().add("map-home-button");
         ColorUtils.updateCustomizeButtonColor(homeButton, activeVehicle.getEngineType());
         homeButton.setOnAction(e -> {
             if (onHomePressed != null) {

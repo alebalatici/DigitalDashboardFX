@@ -97,6 +97,22 @@ public class VehicleService {
         }
     }
 
+    public void modifyVehicleCondition(Vehicle vehicle, double newBatteryHealth, int newTotalKilometres) {
+        try {
+            Vehicle testVehicle = new Vehicle(vehicle);
+            testVehicle.setBatteryHealth(newBatteryHealth);
+            testVehicle.setTotalKilometres(newTotalKilometres);
+            val.validateVehicle(testVehicle);
+
+            vehicle.setBatteryHealth(newBatteryHealth);
+            vehicle.setTotalKilometres(newTotalKilometres);
+        }
+
+        catch (Exception e) {
+            throw new ServiceException(e.getMessage());
+        }
+    }
+
     public void validateFuelCapacity(String text) {
         val.validateFuelCapacity(text);
     }

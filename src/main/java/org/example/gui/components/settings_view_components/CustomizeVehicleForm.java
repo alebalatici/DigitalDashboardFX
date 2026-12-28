@@ -139,7 +139,10 @@ public class CustomizeVehicleForm {
     }
 
     private VBox initializeBatteryHealthSliderGroup(Vehicle activeVehicle, Slider sliderBatteryHealth) {
-        VBox editSliderBatteryHealth = initializer.initializeSliderGroup(sliderBatteryHealth, "BATTERY HEALTH" , 0, 100, activeVehicle.getBatteryHealth());
+        VBox editSliderBatteryHealth = initializer.initializeSliderGroup(sliderBatteryHealth, "BATTERY HEALTH" , Vehicle.MIN_BATTERY_HEALTH, Vehicle.MAX_BATTERY_HEALTH, activeVehicle.getBatteryHealth());
+        if (activeVehicle.getEngineType() != Vehicle.EngineType.ELECTRIC) {
+            return SettingsFormControls.createInactiveGroup(editSliderBatteryHealth, "N/A FOR ICE - NO TRACTION BATTERY");
+        }
 
         Label statusLabel = new Label();
         statusLabel.getStyleClass().add("status-label");
@@ -155,7 +158,8 @@ public class CustomizeVehicleForm {
             updateBatteryHealth.run();
         });
 
-        javafx.application.Platform.runLater(updateBatteryHealth);
+        //The track exists only after the slider receives its skin
+        sliderBatteryHealth.skinProperty().addListener((observable, oldSkin, newSkin) -> updateBatteryHealth.run());
 
         VBox batteryHealthBox = new VBox(10);
         batteryHealthBox.getChildren().addAll(editSliderBatteryHealth, statusLabel);
@@ -179,7 +183,7 @@ public class CustomizeVehicleForm {
             updateTotalKilometers.run();
         });
 
-        javafx.application.Platform.runLater(updateTotalKilometers);
+        sliderTotalKilometers.skinProperty().addListener((observable, oldSkin, newSkin) -> updateTotalKilometers.run());
 
         VBox totalKilometersBox = new VBox(10);
         totalKilometersBox.getChildren().addAll(editSliderTotalKilometers, statusLabelTotalKilometers);
@@ -218,12 +222,17 @@ public class CustomizeVehicleForm {
            double valBatteryHealth = sliderBatteryHealth.getValue();
            int valTotalKilometers = (int) sliderTotalKilometers.getValue();
 
-           activeVehicle.setBatteryHealth(valBatteryHealth);
-           activeVehicle.setTotalKilometres(valTotalKilometers);
-           initializer.showMessageLabel(saveLabel, "SAVED", "succesfull-verification");
+           try {
+               srvVehicle.modifyVehicleCondition(activeVehicle, valBatteryHealth, valTotalKilometers);
+               initializer.showMessageLabel(saveLabel, "SAVED", "succesfull-verification");
 
-           if (onRefreshRequired != null) {
-               onRefreshRequired.run();
+               if (onRefreshRequired != null) {
+                   onRefreshRequired.run();
+               }
+           }
+
+           catch (Exception exception) {
+               initializer.showMessageLabel(saveLabel, "SAVE FAILED: " + exception.getMessage().trim(), "error-verification");
            }
         });
 

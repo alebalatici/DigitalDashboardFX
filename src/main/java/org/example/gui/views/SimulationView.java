@@ -274,7 +274,7 @@ public class SimulationView extends Pane {
 
             if (pathResult == null || pathResult.getPath() == null || pathResult.getPath().isEmpty()) {
                 String warningMsg = "NO VALID ROUTE FOUND BETWEEN " + sourceCity.getName().toUpperCase() + " AND " + destinationCity.getName().toUpperCase();
-                mapCanvas.showWarningMessage(warningMsg, "TIP: Press CHANGE ROUTE and increase the GRAPH CONNECTIVITY DISTANCE from SIMULATION SETTINGS", activeVehicle, initializer);
+                mapCanvas.showWarningMessage(warningMsg, "TIP: Press CHANGE ROUTE and increase the GRAPH CONNECTIVITY DISTANCE, or check the charge, load, speed and driving hours from SETTINGS", activeVehicle, initializer);
                 terminalLogService.logCritical("ROUTE COMPUTATION FAILED", TerminalLogService.COLOR_ERROR);
                 setSimulationAvailable(false);
             } else {

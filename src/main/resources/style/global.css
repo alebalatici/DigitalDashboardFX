@@ -61,12 +61,11 @@
     -fx-font-size: 100px;
     -fx-font-weight: bold;
     -fx-font-family: 'Montserrat', 'Segoe UI', sans-serif;
-    -fx-letter-spacing: 10px;
-    -fx-effect: dropshadow(gaussian, #FF0062, 15, 0.5, 0, 0);
 }
 
-.title-cursor {
-    -fx-fill: #FF5C92;
+/* On the whole title: the glow of a letter must not cover the letter next to it */
+.title-glow {
+    -fx-effect: dropshadow(gaussian, #FF0062, 15, 0.5, 0, 0);
 }
 
 .welcome-clock {
@@ -76,29 +75,26 @@
     -fx-effect: dropshadow(gaussian, rgba(255, 0, 85, 0.75), 16, 0.2, 0, 0);
 }
 
-.primary-button {
-    -fx-background-color: rgba(10, 2, 7, 0.62);
-    -fx-text-fill: #EFB4C7;
-    -fx-font-family: 'Segoe UI', sans-serif;
-    -fx-font-size: 20px;
+/* The HOME button (customize-button) in the accent color, a little larger */
+.welcome-menu-button {
+    -fx-background-color: #090a0f;
+    -fx-background-radius: 5px;
+    -fx-background-insets: 0;
+    -fx-border-color: #FF0055;
+    -fx-border-radius: 5px;
+    -fx-text-fill: #FF0055;
+    -fx-font-size: 17px;
     -fx-font-weight: bold;
-    -fx-border-color: rgba(255, 0, 85, 0.8);
-    -fx-border-width: 1px;
-    -fx-border-radius: 24px;
-    -fx-background-radius: 24px;
-    -fx-padding: 11px 52px 11px 52px;
-    -fx-effect: dropshadow(gaussian, rgba(255, 0, 85, 0.45), 14, 0, 0, 0);
-}
-
-.primary-button:hover, .primary-button:focused:hover {
-    -fx-background-color: rgba(255, 0, 85, 0.85);
-    -fx-border-color: #FFB8CF;
-    -fx-text-fill: #FFFFFF;
-    -fx-effect: dropshadow(gaussian, rgba(255, 0, 85, 0.55), 18, 0, 0, 0);
+    -fx-padding: 13px 46px 13px 46px;
     -fx-cursor: hand;
 }
 
-.primary-button:pressed {
+.welcome-menu-button:hover {
+    -fx-background-color: #FF0055;
+    -fx-text-fill: #FFFFFF;
+}
+
+.welcome-menu-button:pressed {
     -fx-background-color: #C70042;
 }
 
@@ -237,6 +233,8 @@
 
 .customize-button {
     -fx-background-color: transparent;
+    -fx-background-radius: 5px;
+    -fx-background-insets: 0;
     -fx-border-radius: 5px;
     -fx-font-weight: bold;
     -fx-padding: 10px 25px 10px 25px;
@@ -247,9 +245,9 @@
     -fx-text-fill: #FFFFFF;
 }
 
-.map-overlay-panel .customize-button {
+/* Solid over the map; a single class, so that the hover colors from below still apply */
+.map-home-button {
     -fx-background-color: #090a0f;
-    -fx-background-radius: 5px;
 }
 
 .customize-button-electric {
@@ -497,7 +495,7 @@
     -fx-effect: dropshadow(three-pass-box, rgba(255, 153, 0, 0.4), 6, 0, 0, 0);
 }
 
-/* The drawings with lines (vehicle, speedometer), in the colors of the engine types */
+/* The drawings with lines (vehicle, gear, terminal), in the colors of the engine types */
 .line-art {
     -fx-fill: transparent;
     -fx-stroke-width: 2px;
@@ -505,9 +503,14 @@
     -fx-stroke-line-join: round;
 }
 
+.line-art-contour {
+    -fx-stroke-width: 1.5px;
+    -fx-opacity: 0.85;
+}
+
 .line-art-detail {
-    -fx-stroke-width: 1.2px;
-    -fx-opacity: 0.65;
+    -fx-stroke-width: 1px;
+    -fx-opacity: 0.6;
 }
 
 .line-art-electric {

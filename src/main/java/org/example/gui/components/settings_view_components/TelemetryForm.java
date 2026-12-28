@@ -1,78 +1,90 @@
 package org.example.gui.components.settings_view_components;
 
-import javafx.geometry.Insets;
-import javafx.scene.control.Button;
-import javafx.scene.control.Label;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.TextField;
-import javafx.scene.layout.HBox;
-import javafx.scene.layout.Priority;
-import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import org.example.calculations.DistancePreference;
+import org.example.calculations.ServiceException;
 import org.example.calculations.VehicleService;
 import org.example.core.Vehicle;
-import org.example.session.AppSessionNavigation;
-import org.example.gui.utils.ColorUtils;
 import org.example.gui.utils.Initializer;
+import org.example.session.AppSessionNavigation;
+import org.example.session.AppSessionTelemetryPreferences;
 import org.example.utils.StringUtils;
 
+/**
+ * The speed of the vehicle and the driving hours after which the driver must stop
+ */
 public class TelemetryForm {
+    private static final double SLOWEST_SPEED = 30;
+    private static final double FASTEST_SPEED = 200;
+
     private final Initializer initializer;
     private final VehicleService srvVehicle;
+    private final Runnable onRefreshRequired;
 
-    public TelemetryForm(Initializer initializer, VehicleService srvVehicle) {
+    public TelemetryForm(Initializer initializer, VehicleService srvVehicle, Runnable onRefreshRequired) {
         this.initializer = initializer;
         this.srvVehicle = srvVehicle;
+        this.onRefreshRequired = onRefreshRequired;
     }
 
-    public VBox initializeTelemetryPane(Vehicle activeVehicle) {
-        VBox telemetryPanel = new VBox(15);
-        telemetryPanel.setPadding(new Insets(15));
-        telemetryPanel.getStyleClass().add("custom-panel");
+    public VBox initializeTelemetryCard(Vehicle activeVehicle) {
+        AppSessionTelemetryPreferences preferences = AppSessionTelemetryPreferences.getInstance();
 
-        VBox editGroup = new VBox(15);
+        ComboBox<DistancePreference> speedPreference = SettingsFormControls.createComboBox(DistancePreference.values(), preferences.getDistancePreference(), this::getSpeedPreferenceText);
+        ParameterSlider minSpeed = new ParameterSlider("MINIMUM CRUISING SPEED", SLOWEST_SPEED, FASTEST_SPEED, 5, preferences.getCustomMinSpeed(), "km/h");
+        ParameterSlider maxSpeed = new ParameterSlider("MAXIMUM CRUISING SPEED", SLOWEST_SPEED, FASTEST_SPEED, 5, preferences.getCustomMaxSpeed(), "km/h");
 
-        TextField textFieldMaxSpeed = new TextField();
-        int currentSpeedLimit = (int) AppSessionNavigation.getInstance().getMaxSpeedLimit();
-        VBox editMaxSpeed = initializer.initializeEditGroup(textFieldMaxSpeed, "SPEED LIMIT", "Current: " + currentSpeedLimit, srvVehicle::validateMaxSpeed);
+        VBox customSpeeds = new VBox(15, minSpeed, maxSpeed);
+        customSpeeds.visibleProperty().bind(speedPreference.valueProperty().isEqualTo(DistancePreference.CUSTOM));
+        customSpeeds.managedProperty().bind(customSpeeds.visibleProperty());
 
-        TextField textFieldMaxTemperature = new TextField();
-        int currentMaxTemperature = (int) AppSessionNavigation.getInstance().getMaxTemperatureWarning();
-        VBox editMaxTemperature = initializer.initializeEditGroup(textFieldMaxTemperature, "TEMPERATURE LIMIT", "Current: " + currentMaxTemperature, srvVehicle::validateMaxTemperature);
+        TextField speedLimit = new TextField();
+        VBox editSpeedLimit = initializer.initializeEditGroup(speedLimit, "SPEED LIMIT (KM/H)", getCurrentSpeedLimitText(), srvVehicle::validateMaxSpeed);
 
-        Button saveTelemetrySettingsButton = new Button("SAVE CHANGES");
-        ColorUtils.updateCustomizeButtonColor(saveTelemetrySettingsButton, activeVehicle.getEngineType());
+        ParameterSlider hoursBeforeRest = new ParameterSlider("DRIVING HOURS BEFORE A BREAK", 2, 6, 0.5, preferences.getMaxDriveHoursBeforeRest(), "h");
+        ParameterSlider hoursBeforeHotel = new ParameterSlider("DRIVING HOURS BEFORE A HOTEL", 7, 14, 0.5, preferences.getMaxDriveHoursBeforeHotel(), "h");
 
-        HBox saveBox = new HBox(10);
-        saveBox.setPadding(new Insets(15));
+        return SettingsFormControls.createCard("SPEED & DRIVING HOURS",
+                SettingsFormControls.createChoiceRow("CRUISING SPEED", speedPreference),
+                customSpeeds,
+                editSpeedLimit,
+                hoursBeforeRest,
+                hoursBeforeHotel,
+                SettingsFormControls.createSaveRow(initializer, activeVehicle, () -> {
+                    //Everything is checked before the first change, so a failed save changes nothing
+                    srvVehicle.validateMaxSpeed(speedLimit.getText());
+                    if (speedPreference.getValue() == DistancePreference.CUSTOM && minSpeed.getValue() > maxSpeed.getValue()) {
+                        throw new ServiceException("The minimum speed is greater than the maximum speed.");
+                    }
 
-        Region spacer = new Region();
-        HBox.setHgrow(spacer, Priority.ALWAYS);
+                    AppSessionNavigation navigation = AppSessionNavigation.getInstance();
+                    navigation.setMaxSpeedLimit(StringUtils.parseDoubleOrDefault(speedLimit.getText(), navigation.getMaxSpeedLimit()));
+                    speedLimit.clear();
+                    speedLimit.setPromptText(getCurrentSpeedLimitText());
 
-        Label verificationLabel = new Label();
-        initializer.initializeMessageLabel(verificationLabel);
+                    preferences.setDistancePreference(speedPreference.getValue());
+                    if (speedPreference.getValue() == DistancePreference.CUSTOM) {
+                        preferences.setCustomMinSpeed(minSpeed.getValue());
+                        preferences.setCustomMaxSpeed(maxSpeed.getValue());
+                    }
+                    preferences.setMaxDriveHoursBeforeRest(hoursBeforeRest.getValue());
+                    preferences.setMaxDriveHoursBeforeHotel(hoursBeforeHotel.getValue());
+                    onRefreshRequired.run();
+                }));
+    }
 
-        saveBox.getChildren().addAll(verificationLabel, spacer, saveTelemetrySettingsButton);
+    private String getCurrentSpeedLimitText() {
+        return "Current: " + Math.round(AppSessionNavigation.getInstance().getMaxSpeedLimit());
+    }
 
-        saveTelemetrySettingsButton.setOnAction(e -> {
-            try {
-                srvVehicle.validateMaxSpeed(textFieldMaxSpeed.getText());
-                srvVehicle.validateMaxTemperature(textFieldMaxTemperature.getText());
-
-                double maxSpeedLimit = StringUtils.parseDoubleOrDefault(textFieldMaxSpeed.getText(), currentSpeedLimit);
-                double maxTemperatureLimit = StringUtils.parseDoubleOrDefault(textFieldMaxTemperature.getText(), currentMaxTemperature);
-
-                AppSessionNavigation.getInstance().setMaxSpeedLimit(maxSpeedLimit);
-                AppSessionNavigation.getInstance().setMaxTemperatureWarning(maxTemperatureLimit);
-                initializer.showMessageLabel(verificationLabel, "SAVED", "succesfull-verification");
-            }
-
-            catch (Exception exception) {
-                initializer.showMessageLabel(verificationLabel, "SAVE FAILED: INVALID DATA", "error-verification");
-            }
-        });
-
-        editGroup.getChildren().addAll(editMaxSpeed, editMaxTemperature, saveBox);
-        telemetryPanel.getChildren().add(editGroup);
-        return telemetryPanel;
+    private String getSpeedPreferenceText(DistancePreference preference) {
+        return switch (preference) {
+            case SHORT -> "SLOW (60 - 90 KM/H)";
+            case MEDIUM -> "MEDIUM (80 - 110 KM/H)";
+            case LONG -> "FAST (100 - 130 KM/H)";
+            case CUSTOM -> "CUSTOM";
+        };
     }
 }

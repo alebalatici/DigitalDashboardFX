@@ -1,6 +1,7 @@
 package org.example.calculations;
 
 import org.example.core.*;
+import org.example.session.AppSessionNavigation;
 import org.example.session.AppSessionTelemetryPreferences;
 
 import java.time.LocalDateTime;
@@ -11,14 +12,15 @@ public class Edge {
     private final PointOfInterest destination;
     private final double distanceKm;
     private final double trafficFactor;
-    private final double defaultSpeed;
+    //Random, but fixed for the edge: the speed itself follows the speed preference without rebuilding the graph
+    private final double speedPosition;
 
     public Edge(PointOfInterest source, PointOfInterest destination) {
         this.source = source;
         this.destination = destination;
         this.distanceKm = CalculationsService.HavesineDistance(source, destination);
         this.trafficFactor = CalculationsService.generateTrafficFactor();
-        this.defaultSpeed = CalculationsService.initializeDefaultSpeed();
+        this.speedPosition = CalculationsService.generateSpeedPosition();
     }
 
     public PointOfInterest getSource() {
@@ -78,8 +80,13 @@ public class Edge {
         return getFuelConsumption(vehicle);
     }
 
+    /**
+     * The speed allowed by the traffic, but never above the speed limit from the settings
+     */
     public double getSpeedKmh(double cityTrafficFactor) {
-        return CalculationsService.SpeedKmh(source, destination, this.trafficFactor, this.defaultSpeed) / cityTrafficFactor;
+        double defaultSpeed = CalculationsService.getDefaultSpeed(this.speedPosition);
+        double trafficSpeed = CalculationsService.SpeedKmh(source, destination, this.trafficFactor, defaultSpeed) / cityTrafficFactor;
+        return Math.min(trafficSpeed, AppSessionNavigation.getInstance().getMaxSpeedLimit());
     }
 
     public double getDrivingTime() {
@@ -128,9 +135,7 @@ public class Edge {
     }
 
     public double getFuelConsumption(Vehicle vehicle, double cityTrafficFactor) {
-        double trafficFactor = this.trafficFactor * cityTrafficFactor;
-        double baseConsumption = (this.distanceKm / 100) * vehicle.getBaseConsumption();
-        return baseConsumption * trafficFactor;
+        return EnergyModel.getConsumption(vehicle, distanceKm, getSpeedKmh(cityTrafficFactor), this.trafficFactor * cityTrafficFactor);
     }
 
     public double getFuelConsumption(Vehicle vehicle) {

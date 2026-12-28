@@ -1,5 +1,6 @@
 package org.example.gui.views;
 
+import javafx.beans.binding.Bindings;
 import javafx.geometry.Insets;
 import javafx.geometry.Point2D;
 import javafx.geometry.Pos;
@@ -8,6 +9,7 @@ import javafx.scene.Group;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.SnapshotParameters;
+import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.Tooltip;
 import javafx.scene.effect.ColorAdjust;
@@ -16,9 +18,9 @@ import javafx.scene.effect.GaussianBlur;
 import javafx.scene.image.Image;
 import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
-import javafx.scene.shape.Arc;
 import javafx.scene.shape.Circle;
 import javafx.scene.shape.Line;
+import javafx.scene.shape.Polygon;
 import javafx.scene.shape.Rectangle;
 import javafx.scene.shape.Shape;
 import javafx.scene.shape.StrokeLineCap;
@@ -30,6 +32,7 @@ import org.example.calculations.VehicleService;
 import org.example.core.City;
 import org.example.core.Vehicle;
 import org.example.gui.components.MapComponents;
+import org.example.gui.components.TerminalCardBackground;
 import org.example.gui.components.settings_view_components.GeneralVehicleInformationForm;
 import org.example.session.AppSessionNavigation;
 import org.example.gui.utils.ColorUtils;
@@ -45,10 +48,17 @@ public class DashboardView extends BorderPane {
     private static final double BACKGROUND_HEIGHT = 480;
     private static final double MAP_BLUR = 8;
     private static final double DRAWING_BLUR = 5;
+    //Small enough for the lines of the terminal to remain readable
+    private static final double TERMINAL_BLUR = 1;
     //The map is a bright filled shape, so it is dimmed more than the drawings with lines
     private static final ColorAdjust MAP_DIMMING = new ColorAdjust(0, -0.3, -0.45, 0);
     private static final double CARD_RADIUS = 8;
+    private static final int GEAR_TEETH = 8;
     private static final int NEARBY_CITIES = 5;
+    //The size of the box in which the vehicle line-art is drawn
+    private static final double DRAWING_WIDTH = 400;
+    private static final double DRAWING_HEIGHT = 150;
+    private static final double MAX_DRAWING_SCALE = 1.5;
 
     //Drawing the map takes a while, so its pictures are kept and only a new journey changes the navigation one
     private static Image mapBackground;
@@ -74,15 +84,24 @@ public class DashboardView extends BorderPane {
 
     private void initializeDashboardViewComponents() {
         this.getStyleClass().add("root");
+        if (AppSessionNavigation.getInstance().getActiveVehicle() == null) {
+            AppSessionNavigation.getInstance().setActiveVehicle(srvVehicle.getRandomVehicle());
+        }
         this.setTop(initializeTopHeader());
         this.setCenter(initializeMainDashboardLayout());
         this.setBottom(initializeFooter());
     }
 
     private HBox initializeTopHeader() {
-        HBox header = new HBox();
+        HBox header = new HBox(15);
         header.getStyleClass().add("hud-header-container");
         header.setAlignment(Pos.CENTER_LEFT);
+
+        Vehicle vehicle = AppSessionNavigation.getInstance().getActiveVehicle();
+        Button welcomeButton = new Button("WELCOME");
+        ColorUtils.updateCustomizeButtonColor(welcomeButton, vehicle.getEngineType());
+        welcomeButton.setMinWidth(Region.USE_PREF_SIZE);
+        welcomeButton.setOnAction(event -> navigateToWelcome(welcomeButton.getScene()));
 
         Label systemTitle = new Label("SYSTEM CONTROL CENTER");
         systemTitle.getStyleClass().add("system-title");
@@ -96,20 +115,13 @@ public class DashboardView extends BorderPane {
         Label timeLabel = new Label("00:00:00");
         timeLabel.getStyleClass().add("time-label");
 
-        HBox statusLine = new HBox(10);
-        statusLine.setAlignment(Pos.CENTER_RIGHT);
-
-        Label statusDot = new Label("ONLINE");
-        statusDot.getStyleClass().add("system-status-indicator");
-
         Label dateLabel = new Label("SYSTEM READY");
         dateLabel.getStyleClass().add("date-label");
 
-        statusLine.getChildren().addAll(statusDot, dateLabel);
-        dateTimeBox.getChildren().addAll(timeLabel, statusLine);
+        dateTimeBox.getChildren().addAll(timeLabel, dateLabel);
 
         initializer.initializeDateTimeLabels(timeLabel, dateLabel);
-        header.getChildren().addAll(systemTitle, spacer, dateTimeBox);
+        header.getChildren().addAll(welcomeButton, systemTitle, spacer, dateTimeBox);
         return header;
     }
 
@@ -140,10 +152,6 @@ public class DashboardView extends BorderPane {
         row2.setPercentHeight(50);
 
         mainGrid.getRowConstraints().addAll(row1, row2);
-
-        if (AppSessionNavigation.getInstance().getActiveVehicle() == null) {
-            AppSessionNavigation.getInstance().setActiveVehicle(srvVehicle.getRandomVehicle());
-        }
 
         VBox activeVehicleCard = initializeActiveVehiclePanel();
         mainGrid.add(activeVehicleCard, 0, 0, 1, 2);
@@ -193,11 +201,28 @@ public class DashboardView extends BorderPane {
         statsGrid.add(initializer.createStatItem("YEAR", String.valueOf(activeVehicle.getReleaseYear()), "module-tag", "stat-value-label", List.of("stat-value-label-electric", "stat-value-label-gasoline", "stat-value-label-diesel"), activeVehicle), 0, 0);
         statsGrid.add(initializer.createStatItem("TOTAL KILOMETERS", activeVehicle.getTotalKilometres() + " km", "module-tag", "stat-value-label", List.of("stat-value-label-electric", "stat-value-label-gasoline", "stat-value-label-diesel"), activeVehicle), 1, 0);
 
-        Region spacer1 = new Region();
-        VBox.setVgrow(spacer1, Priority.ALWAYS);
+        StackPane vehicleDrawing = initializeVehicleDrawing();
+        VBox.setVgrow(vehicleDrawing, Priority.ALWAYS);
 
-        card.getChildren().addAll(sectionTag, headerBox, energyBox, statsGrid, spacer1);
+        card.getChildren().addAll(sectionTag, headerBox, energyBox, statsGrid, vehicleDrawing);
         return card;
+    }
+
+    /**
+     * The line-art of the active vehicle, scaled to the free space from the bottom of the card
+     */
+    private StackPane initializeVehicleDrawing() {
+        Group lineArt = new GeneralVehicleInformationForm(initializer).createVehicleLineArt(activeVehicle);
+        StackPane drawing = new StackPane(new Group(lineArt));
+        drawing.getStyleClass().add("vehicle-card-drawing");
+        drawing.setMinSize(0, 0);
+        drawing.setPrefSize(0, 0);
+
+        lineArt.scaleXProperty().bind(Bindings.createDoubleBinding(
+                () -> Math.min(MAX_DRAWING_SCALE, Math.min(drawing.getWidth() / DRAWING_WIDTH, drawing.getHeight() / DRAWING_HEIGHT)),
+                drawing.widthProperty(), drawing.heightProperty()));
+        lineArt.scaleYProperty().bind(lineArt.scaleXProperty());
+        return drawing;
     }
 
     /**
@@ -217,10 +242,10 @@ public class DashboardView extends BorderPane {
         subtitle.getStyleClass().add("menu-card-subtitle");
         subtitle.setWrapText(true);
 
-        Region spacer = new Region();
-        VBox.setVgrow(spacer, Priority.ALWAYS);
+        //The subtitle stays close to its title, so that they read as one block
+        VBox heading = new VBox(3, title, subtitle);
 
-        content.getChildren().addAll(tag, title, subtitle, spacer);
+        content.getChildren().addAll(tag, heading);
 
         StackPane card = new StackPane(initializeCardBackground(backgroundImage), content);
         card.getStyleClass().add("menu-card");
@@ -314,44 +339,36 @@ public class DashboardView extends BorderPane {
     }
 
     /**
-     * SETTINGS shows the active vehicle, in the color of its engine type
+     * SETTINGS shows a gear, in the color of the active vehicle
      */
     private Image createSettingsBackground() {
-        Group lineArt = new GeneralVehicleInformationForm(initializer).createVehicleLineArt(activeVehicle);
-        lineArt.setScaleX(1.25);
-        lineArt.setScaleY(1.25);
-        lineArt.relocate(120, 260);
-        return createBlurredPicture(new Pane(lineArt), DRAWING_BLUR, null);
+        double centerX = 405;
+        double centerY = 315;
+        double toothAngle = 360.0 / GEAR_TEETH;
+
+        //Each tooth is narrower at the top; the points between two teeth are on the root circle
+        Polygon gear = new Polygon();
+        for (int tooth = 0; tooth < GEAR_TEETH; tooth++) {
+            double angle = tooth * toothAngle;
+            addGearPoint(gear, centerX, centerY, 100, angle - toothAngle * 0.29);
+            addGearPoint(gear, centerX, centerY, 130, angle - toothAngle * 0.18);
+            addGearPoint(gear, centerX, centerY, 130, angle + toothAngle * 0.18);
+            addGearPoint(gear, centerX, centerY, 100, angle + toothAngle * 0.29);
+        }
+        return createLineArtBackground(gear, new Circle(centerX, centerY, 70), new Circle(centerX, centerY, 36));
     }
 
-    /**
-     * SIMULATION shows a speedometer, in the color of the active vehicle
-     */
-    private Image createSimulationBackground() {
-        double centerX = 370;
-        double centerY = 320;
+    private void addGearPoint(Polygon gear, double centerX, double centerY, double radius, double angle) {
+        gear.getPoints().addAll(centerX + radius * Math.cos(Math.toRadians(angle)), centerY + radius * Math.sin(Math.toRadians(angle)));
+    }
 
-        Pane drawing = new Pane();
-        Arc scale = new Arc(centerX, centerY, 165, 165, -30, 240);
-        Circle hub = new Circle(centerX, centerY, 14);
-        drawing.getChildren().addAll(scale, hub, createGaugeLine(centerX, centerY, 14, 118, 50));
-        for (int angle = -30; angle <= 210; angle += 20) {
-            drawing.getChildren().add(createGaugeLine(centerX, centerY, 135, 153, angle));
-        }
-
-        for (Node shape : drawing.getChildren()) {
-            GeneralVehicleInformationForm.applyLineArtStyle((Shape) shape, activeVehicle.getEngineType());
+    private Image createLineArtBackground(Shape... shapes) {
+        for (Shape shape : shapes) {
+            GeneralVehicleInformationForm.applyLineArtStyle(shape, activeVehicle.getEngineType());
             shape.setStyle("-fx-stroke-width: 6px;");
         }
-        return createBlurredPicture(drawing, DRAWING_BLUR, null);
+        return createBlurredPicture(new Pane(shapes), DRAWING_BLUR, null);
     }
-
-    private Line createGaugeLine(double centerX, double centerY, double startRadius, double endRadius, double angle) {
-        double x = Math.cos(Math.toRadians(angle));
-        double y = -Math.sin(Math.toRadians(angle));
-        return new Line(centerX + startRadius * x, centerY + startRadius * y, centerX + endRadius * x, centerY + endRadius * y);
-    }
-
 
     private StackPane initializeSettingsCard() {
         StackPane settingsCard = createCard("SYS-02", "SETTINGS", "Select a different vehicle", createSettingsBackground());
@@ -378,7 +395,7 @@ public class DashboardView extends BorderPane {
     }
 
     private StackPane initializeSimulationCard() {
-        StackPane simulationCard = createCard("SYS-03", "SIMULATION", "Start the simulation", createSimulationBackground());
+        StackPane simulationCard = createCard("SYS-03", "SIMULATION", "Start the simulation", createBlurredPicture(TerminalCardBackground.create(), TERMINAL_BLUR, null));
 
         simulationCard.setOnMouseClicked(event -> {
             navigateToSimulation(simulationCard.getScene());
@@ -430,6 +447,13 @@ public class DashboardView extends BorderPane {
                 () -> currentScene.setRoot(new DashboardView(srvVehicle, srvPointOfInterest))
         );
         currentScene.setRoot(settingsView);
+    }
+
+    private void navigateToWelcome(Scene currentScene) {
+        WelcomeView welcomeView = new WelcomeView(
+                () -> currentScene.setRoot(new DashboardView(srvVehicle, srvPointOfInterest))
+        );
+        currentScene.setRoot(welcomeView);
     }
 
     private HBox initializeFooter() {

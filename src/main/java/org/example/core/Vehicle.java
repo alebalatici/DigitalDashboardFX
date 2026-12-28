@@ -5,6 +5,17 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 public class Vehicle {
+    /**
+     * The battery health limits, in percentages: below the minimum a traction battery is considered at its end of life
+     */
+    public static final double MIN_BATTERY_HEALTH = 50;
+    public static final double MAX_BATTERY_HEALTH = 100;
+
+    //Extra consumption for each 100000 km (friction, compression loss). An electric drivetrain has far fewer moving parts
+    private static final double COMBUSTION_WEAR = 0.02;
+    private static final double ELECTRIC_WEAR = 0.005;
+    private static final double MAX_WEAR = 0.10;
+
     public enum EngineType { ICE_GASOLINE, ICE_DIESEL, ELECTRIC }
 
     private final int id;
@@ -201,10 +212,37 @@ public class Vehicle {
         else return "UNKNOWN";
     }
 
+    /**
+     * The base consumption increased by the wear that comes with the total kilometres
+     */
     @JsonIgnore
     public double getEffectiveBaseConsumption() {
-        double factor = 1.0;
-        return factor * baseConsumption;
+        double wearRate = engineType == EngineType.ELECTRIC ? ELECTRIC_WEAR : COMBUSTION_WEAR;
+        double wear = Math.min(MAX_WEAR, wearRate * totalKilometres / 100000);
+        return baseConsumption * (1 + wear);
+    }
+
+    /**
+     * The part of the rated capacity that can still be used (0 - 1). Only a traction battery loses capacity, not a fuel tank
+     */
+    private double getUsableFraction() {
+        if (engineType != EngineType.ELECTRIC) {
+            return 1;
+        }
+        return Math.max(MIN_BATTERY_HEALTH, Math.min(MAX_BATTERY_HEALTH, batteryHealth)) / 100;
+    }
+
+    @JsonIgnore
+    public double getUsableCapacity() {
+        return fuelCapacity * getUsableFraction();
+    }
+
+    /**
+     * The energy available at departure. The charge level is relative, so a full battery means a full usable capacity
+     */
+    @JsonIgnore
+    public double getUsableFuel() {
+        return currentFuel * getUsableFraction();
     }
 
     @Override

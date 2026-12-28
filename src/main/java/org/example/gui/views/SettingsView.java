@@ -7,8 +7,10 @@ import javafx.scene.layout.*;
 import org.example.calculations.VehicleService;
 import org.example.core.Vehicle;
 import org.example.gui.components.settings_view_components.CustomizeVehicleForm;
+import org.example.gui.components.settings_view_components.EnergyEstimatePanel;
 import org.example.gui.components.settings_view_components.GeneralVehicleInformationForm;
 import org.example.gui.components.settings_view_components.TelemetryForm;
+import org.example.gui.components.settings_view_components.TripConditionsForm;
 import org.example.session.AppSessionNavigation;
 import org.example.gui.utils.AutoCompleteHelper;
 import org.example.gui.utils.ColorUtils;
@@ -27,6 +29,7 @@ public class SettingsView extends BorderPane {
     private GeneralVehicleInformationForm generalVehicleInformation;
     private CustomizeVehicleForm customizablePane;
     private TelemetryForm telemetryPane;
+    private TripConditionsForm tripConditionsPane;
 
     public SettingsView(VehicleService srvVehicle, Runnable onHomePressed) {
         this.srvVehicle = srvVehicle;
@@ -44,7 +47,8 @@ public class SettingsView extends BorderPane {
             VBox activeVehicleCard = initializeActiveVehicleCard();
             VBox vehicleSelectionCard = initializeVehicleSelectionCard();
             VBox vehicleCustomizeForm = customizablePane.initializeCustomizablePane(activeVehicle);
-            dynamicContent.getChildren().addAll(header, activeVehicleCard, vehicleSelectionCard, vehicleCustomizeForm);
+            dynamicContent.getChildren().addAll(header, activeVehicleCard, vehicleSelectionCard, vehicleCustomizeForm,
+                    tripConditionsPane.initializeTripConditionsCard(activeVehicle), telemetryPane.initializeTelemetryCard(activeVehicle));
         }
     }
 
@@ -63,7 +67,8 @@ public class SettingsView extends BorderPane {
         activeVehicle = AppSessionNavigation.getInstance().getActiveVehicle();
         generalVehicleInformation = new GeneralVehicleInformationForm(initializer);
         customizablePane = new CustomizeVehicleForm(initializer, srvVehicle, this::refreshActiveVehicleCard);
-        telemetryPane = new TelemetryForm(initializer, srvVehicle);
+        telemetryPane = new TelemetryForm(initializer, srvVehicle, this::refreshActiveVehicleCard);
+        tripConditionsPane = new TripConditionsForm(initializer, this::refreshActiveVehicleCard);
 
         mainCountainer.getChildren().add(dynamicContent);
         refreshUI();
@@ -108,21 +113,6 @@ public class SettingsView extends BorderPane {
         return selectionCard;
     }
 
-    private VBox initializeTelemetryForm() {
-        VBox telemetryForm = new VBox(15);
-        telemetryForm.getStyleClass().add("control-panel");
-        telemetryForm.setPadding(new Insets(25));
-
-        Label telemetryTitle = new Label("TELEMETRY & SIMULATION LIMITS");
-        telemetryTitle.getStyleClass().add("card-section-title");
-
-        VBox telemetryPanel = telemetryPane.initializeTelemetryPane(activeVehicle);
-        //
-
-        telemetryForm.getChildren().addAll(telemetryTitle, telemetryPanel);
-        return telemetryForm;
-    }
-
     private HBox initializeHeader() {
         HBox header = new HBox();
         header.setAlignment(Pos.CENTER_LEFT);
@@ -152,7 +142,7 @@ public class SettingsView extends BorderPane {
         VBox generalCarInformation = generalVehicleInformation.initializeGeneralVehicleInformation(activeVehicle);
         VBox fuelStatus = initializer.initializeFuelStatus(activeVehicle, "stat-label");
 
-        card.getChildren().addAll(generalCarInformation, fuelStatus);
+        card.getChildren().addAll(generalCarInformation, new EnergyEstimatePanel(initializer, activeVehicle), fuelStatus);
         return card;
     }
 }

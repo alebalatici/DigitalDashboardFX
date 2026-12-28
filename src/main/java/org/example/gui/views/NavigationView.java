@@ -156,7 +156,7 @@ public class NavigationView extends BorderPane {
         if (selected == null) {
             setActiveCriterion(preferredCriterion);
             routesPanel.showRoutes(routeOptions, null, "NO ROUTE FOUND BETWEEN " + sourceCity.getName().toUpperCase() + " AND " + destinationCity.getName().toUpperCase()
-                    + "\nIncrease the GRAPH CONNECTIVITY DISTANCE and press SAVE CHANGES.", true);
+                    + "\nIncrease the GRAPH CONNECTIVITY DISTANCE and press SAVE CHANGES, or check the vehicle and trip values from SETTINGS.", true);
             return;
         }
         showRoute(selected);

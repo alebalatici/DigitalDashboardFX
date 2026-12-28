@@ -34,26 +34,38 @@ public class CalculationsService {
     }
 
     /**
-     * Returns the default speed for a journey depending on the speed preference
+     * Returns a random speed from the range of the speed preference
      */
     public static double initializeDefaultSpeed() {
+        return getDefaultSpeed(random.nextDouble());
+    }
+
+    public static double generateSpeedPosition() {
+        return random.nextDouble();
+    }
+
+    /**
+     * Returns the default speed for a journey depending on the speed preference
+     * @param position The position in the range of speeds (0 - the slowest, 1 - the fastest)
+     */
+    public static double getDefaultSpeed(double position) {
         DistancePreference preference = AppSessionTelemetryPreferences.getInstance().getDistancePreference();
         double defaultSpeed = 0;
 
         switch (preference) {
             case SHORT -> {
-                defaultSpeed = 60 + (90 - 60) * random.nextDouble();
+                defaultSpeed = 60 + (90 - 60) * position;
             }
             case MEDIUM -> {
-                defaultSpeed = 80 + (110 - 80) * random.nextDouble();
+                defaultSpeed = 80 + (110 - 80) * position;
             }
             case LONG -> {
-                defaultSpeed = 100 + (130 - 100) * random.nextDouble();
+                defaultSpeed = 100 + (130 - 100) * position;
             }
             case CUSTOM -> {
                 double minimumSpeed = AppSessionTelemetryPreferences.getInstance().getCustomMinSpeed();
                 double maximumSpeed = AppSessionTelemetryPreferences.getInstance().getCustomMaxSpeed();
-                defaultSpeed = minimumSpeed + (maximumSpeed - minimumSpeed) * random.nextDouble();
+                defaultSpeed = minimumSpeed + (maximumSpeed - minimumSpeed) * position;
             }
         }
         return defaultSpeed;
@@ -137,6 +149,7 @@ public class CalculationsService {
             throw new ServiceException("Charging power is zero");
         }
 
-        return (vehicle.getFuelCapacity() - currentFuel) / gasStation.getChargingPowerKw() * 60;
+        double acceptedPowerKw = gasStation.getChargingPowerKw() * EnergyModel.getChargingPowerFactor();
+        return (vehicle.getUsableCapacity() - currentFuel) / acceptedPowerKw * 60;
     }
 }
